@@ -7,7 +7,7 @@ from .Locations import GroundedLocation, LOCATION_TABLE
 
 class GroundedWeb(WebWorld):
     theme = 'grass'
-    tutorials = [Tutorial('Setup Guide', 'Setup Grounded.', 'English', 'setup_en.md', 'setup/en', ['SoT_Rando'])]
+    tutorials = [Tutorial('Setup Guide', 'Setup Grounded.', 'English', 'setup_en.md', 'setup/en', ['ioicaleb'])]
 
 class GroundedWorld(World):
     game = 'Grounded'

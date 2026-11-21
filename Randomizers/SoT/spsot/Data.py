@@ -27,6 +27,18 @@ USEFUL_POOLS = {"Chinpokomon", "Weapon", "Armor", "StrapOrPatch"}
 # no weapon (soft lock), so they always stay vanilla.
 ALWAYS_VANILLA_ITEM_INDICES = {917, 918, 919, 927, 928, 929, 937, 938, 939, 947, 948, 949}
 
+# Gear the game's scripts put on characters themselves. Cloning or tokenizing these records crashes the game
+# (e.g. the Clyde tutorial fight: the class costume is equipped by EquipClassCostume and Clyde wears his helmet).
+ALWAYS_VANILLA_ITEM_INDICES |= {
+    178,                                   # Clyde's Helmet (worn by Clyde in the tutorial fight)
+    198, 199, 202, 203, 206, 207,          # Fighter (Warrior) starter costume tiers
+    228, 229, 232, 233, 236, 237,          # Holy (Jew) starter costume tiers
+    249, 250, 253, 254, 257, 258,          # Mage starter costume tiers
+    307, 308, 311, 312, 315, 316,          # Thief starter costume tiers
+    173, 174, 175,                         # Cheese costume (forced outfit, equipment_sets.ogd)
+    183, 184, 185,                         # Surgical outfit (forced outfit, equipment_sets.ogd)
+}
+
 # Jimbo's Big Game Hunter baits (Cow Bell, Moldy Sausage, ...) are normal deliverable items now: the client
 # patches his dialogue so he stops handing them out, and the AP item grants the unlock instead.
 

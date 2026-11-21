@@ -7,7 +7,7 @@ from .Locations import ShadowsOverLoathingLocation, LOCATION_TABLE
 
 class ShadowsOverLoathingWeb(WebWorld):
     theme = 'stone'
-    tutorials = [Tutorial('Setup Guide', 'Setup Shadows Over Loathing.', 'English', 'setup_en.md', 'setup/en', ['SoT_Rando'])]
+    tutorials = [Tutorial('Setup Guide', 'Setup Shadows Over Loathing.', 'English', 'setup_en.md', 'setup/en', ['ioicaleb'])]
 
 class ShadowsOverLoathingWorld(World):
     game = 'Shadows Over Loathing'

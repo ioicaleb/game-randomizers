@@ -10,7 +10,7 @@ PERKS = ['Progressive Fast Hands (Cleaning)', 'Progressive Long Distance', 'Prog
 
 class HouseFlipperWeb(WebWorld):
     theme = "dirt"
-    tutorials = [Tutorial("Setup Guide", "Setup House Flipper for Archipelago.", "English", "setup_en.md", "setup/en", ["SoT_Rando"])]
+    tutorials = [Tutorial("Setup Guide", "Setup House Flipper for Archipelago.", "English", "setup_en.md", "setup/en", ["ioicaleb"])]
 
 class HouseFlipperWorld(World):
     """House Flipper: Clean, renovate, and flip houses across Archipelago!"""

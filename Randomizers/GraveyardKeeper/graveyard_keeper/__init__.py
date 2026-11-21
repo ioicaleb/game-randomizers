@@ -7,7 +7,7 @@ from .Locations import GraveyardKeeperLocation, LOCATION_TABLE
 
 class GraveyardKeeperWeb(WebWorld):
     theme = 'dirt'
-    tutorials = [Tutorial('Setup Guide', 'Setup Graveyard Keeper.', 'English', 'setup_en.md', 'setup/en', ['SoT_Rando'])]
+    tutorials = [Tutorial('Setup Guide', 'Setup Graveyard Keeper.', 'English', 'setup_en.md', 'setup/en', ['ioicaleb'])]
 
 class GraveyardKeeperWorld(World):
     game = 'Graveyard Keeper'

@@ -1,86 +1,167 @@
-from typing import Dict, List
-from BaseClasses import Region, ItemClassification, Tutorial
+from typing import Any, Dict, List
+from BaseClasses import Region, ItemClassification, LocationProgressType, Tutorial
 from worlds.AutoWorld import World, WebWorld
 from .Options import GDTOptions
 from .Items import GDTItem, ITEM_TABLE
 from .Locations import GDTLocation, LOCATION_TABLE
 
+# Casual is left out on purpose: the game only offers it after the "Casual games" research.
+STARTING_GENRE_CHOICES = ["Action", "Adventure", "RPG", "Simulation", "Strategy"]
+ALL_TOPICS = ['Sports', 'Military', 'Medieval', 'Space', 'Racing', 'Fantasy', 'Pirate', 'Sci-Fi', 'Airplane', 'Dungeon', 'Martial Arts', 'History', 'Horror', 'Business', 'Transport', 'Comedy', 'Ninja', 'Romance', 'Movies', 'Spy', 'Detective', 'Cyberpunk', 'UFO', 'Hospital', 'Evolution', 'Time Travel', 'Life', 'Virtual Pet', 'Vocabulary', 'Hunting', 'Law', 'Game Dev', 'City', 'School', 'Fashion', 'Zombies', 'Hacking', 'Government', 'Prison', 'Surgery', 'Rhythm', 'Superheroes', 'Post Apocalyptic', 'Alternate History', 'Vampire', 'Werewolf', 'Aliens', 'Wild West', 'Cooking', 'Farming', 'Crime', 'Disasters', 'Assassin', 'Thief', 'Colonization', 'Construction', 'Mythology', 'Abstract', 'Mad Science', 'Extreme Sports', 'Dystopian', 'Expedition', 'Technology']
+GREAT_COMBOS = [
+    ("Fantasy", "RPG"), ("Sci-Fi", "Strategy"), ("Zombies", "Action"),
+    ("Cyberpunk", "RPG"), ("Space", "Simulation"), ("Medieval", "RPG"),
+    ("Time Travel", "Adventure"), ("Dungeon", "RPG"), ("Pirate", "Adventure"),
+    ("Ninja", "Action"), ("Aliens", "Action"), ("Post Apocalyptic", "RPG"),
+    ("Superheroes", "Action"), ("Sports", "Action"), ("Racing", "Simulation"),
+    ("Military", "Strategy"), ("Hacking", "Simulation"), ("Game Dev", "Simulation"),
+    ("History", "Strategy"), ("Horror", "Action"), ("Detective", "Adventure"),
+    ("Martial Arts", "Action"), ("Transport", "Simulation"), ("Evolution", "Strategy"),
+]
+
+FILLERS = [
+    "Investor Cash Grant (+$250K)",
+    "Research Bundle (+25 RP)",
+    "Hype Campaign (+50 Hype)",
+    "Staff Design Training (+100 Design)",
+    "Staff Tech Workshop (+100 Tech)",
+    "Staff Speed Bootcamp (+100 Speed)",
+    "Staff Research Seminar (+100 Research)",
+]
+PROGRESSIVE = {"Progressive Office Upgrade": 3, "Progressive Staff License": 6}
+
+# Office tiers in the game: 1 garage, 2 small office, 3 big office, 4 studio with labs.
+# Each Progressive Office Upgrade lets the "move office" offer appear for the next tier.
+L4_KEYS = ["$250M", "$500M", "$1B", "5,000,000", "30 Games", "Feature #2", "Feature #30",
+           "Research Game Size: AAA", "Achievement: Professional", "Achievement: Legend",
+           "Achievement: Diamond", "Achievement: 1M Engine", "Achievement: Detective",
+           "Achievement: Game Dev Tycoon", "Achievement: Perfect Game", "Achievement: Turn it up to 11",
+           "Achievement: Welcome Chief", "Achievement: The sky is not the limit.",
+           "Achievement: Painting with nature.", "Achievement: Eat Cake", "Achievement: Famous",
+           "Story Event: Red Barrels"]
+L3_KEYS = ["$25M", "$50M", "$100M", "500,000", "1,000,000", "20 Games", "Feature #16", "Feature #17",
+           "Feature #18", "Feature #19", "Research Game Size: Large", "Achievement: Platinum",
+           "Achievement: 500K Engine", "Achievement: Best ride to work ever",
+           "Achievement: Welcome to your hospital", "Achievement: Diversity", "Achievement: Versatile",
+           "Story Event: Solar Power Initiative"]
+L2_KEYS = ["$2.5M", "$5M", "$10M", "50,000", "100,000", "250,000", "10 Games", "15 Games",
+           "Research Engine Feature", "Research Game Size: Medium", "Hire Employee", "Achievement: Gold",
+           "Achievement: 100K Engine", "Achievement: Cult Status", "Achievement: Bluehair reporting for space duty",
+           "Achievement: Welcome to Mars", "Story Event: Coding Contest", "Story Event: Women in Tech",
+           "Story Event: Security Upgrade", "Story Event: Fan Game Infringement", "Story Event: Patent Troll Lawsuit",
+           "Story Event: Magazine Interview"]
+
+# Events that can only happen in a narrow window and are easy to miss: never put anything important there.
+MISSABLE = {"Story Event: Hobby Computer Club", "Story Event: Air Conditioning"}
+
+# Locations that need hired staff: (licenses needed, office upgrades needed)
+STAFF_RULES = {
+    "Hire Employee #1": (1, 1), "Hire Employee #2": (2, 1), "Hire Employee #3": (3, 1),
+    "Hire Employee #4": (4, 1), "Hire Employee #5": (5, 3), "Hire Employee #6": (6, 3),
+    "Research Game Size: Medium": (1, 1), "Research Game Size: Large": (4, 2),
+    "Story Event: Security Upgrade": (1, 1), "Story Event: Women in Tech": (1, 1),
+    "Story Event: Fan Game Infringement": (1, 1), "Story Event: Coding Contest": (4, 1),
+    "Story Event: Air Conditioning": (3, 1),
+}
+
+
+def _tier(loc_name: str) -> int:
+    for tier, keys in ((3, L4_KEYS), (2, L3_KEYS), (1, L2_KEYS)):
+        if any(k in loc_name for k in keys):
+            return tier
+    return 0
+
 
 class GDTWeb(WebWorld):
     theme = "ocean"
-    tutorials = [Tutorial(
-        "Multiworld Setup Guide",
-        "Setup guide for Game Dev Tycoon in Archipelago.",
-        "English",
-        "setup_en.md",
-        "setup/en"
-    )]
+    tutorials = [Tutorial("Multiworld Setup Guide", "Setup guide for Game Dev Tycoon in Archipelago.", "English", "setup_en.md", "setup/en", ["ioicaleb"])]
 
 
 class GDTWorld(World):
-    """
-    Game Dev Tycoon is a business simulation game where you build a video game studio from a garage in the 1980s.
-    """
+    """Game Dev Tycoon: Build a video game studio from a 1980s garage with randomized topics, genres, and platforms."""
     game = "Game Dev Tycoon"
     web = GDTWeb()
     options_dataclass = GDTOptions
     options: GDTOptions
-
     item_name_to_id: Dict[str, int] = ITEM_TABLE
     location_name_to_id: Dict[str, int] = LOCATION_TABLE
 
+    def generate_early(self) -> None:
+        if self.options.friendly_start.value:
+            t1, g1 = self.random.choice(GREAT_COMBOS)
+            t2 = self.random.choice([t for t in ALL_TOPICS if t != t1])
+            g2 = self.random.choice([g for g in STARTING_GENRE_CHOICES if g != g1])
+            self.starting_topics = sorted([t1, t2])
+            self.starting_genres = sorted([g1, g2])
+        else:
+            self.starting_topics = sorted(self.random.sample(ALL_TOPICS, 2))
+            self.starting_genres = sorted(self.random.sample(STARTING_GENRE_CHOICES, 2))
+
     def create_item(self, name: str) -> GDTItem:
-        item_id = self.item_name_to_id[name]
-        if name.startswith("Genre:") or name == "Progressive Office Upgrade":
+        if name.startswith("Genre: ") or name in PROGRESSIVE:
             classification = ItemClassification.progression
-        elif name.startswith("Platform:") or name.startswith("Topic:"):
+        elif name.startswith(("Platform: ", "Topic: ")) or (20200 <= ITEM_TABLE[name] < 20300):
             classification = ItemClassification.useful
+        elif name.startswith("Retire Platform: "):
+            classification = ItemClassification.trap
         else:
             classification = ItemClassification.filler
-        return GDTItem(name, classification, item_id, self.player)
+        return GDTItem(name, classification, ITEM_TABLE[name], self.player)
 
     def create_regions(self) -> None:
         menu = Region("Menu", self.player, self.multiworld)
-        garage = Region("Garage Era (Sphere 0)", self.player, self.multiworld)
-        office = Region("Office Era (Sphere 1)", self.player, self.multiworld)
-        rd_lab = Region("R&D Era (Sphere 2)", self.player, self.multiworld)
-
-        self.multiworld.regions.extend([menu, garage, office, rd_lab])
+        tiers = [Region(n, self.player, self.multiworld) for n in (
+            "Garage (Office Tier 1)", "Small Office (Office Tier 2)",
+            "Big Office (Office Tier 3)", "Studio (Office Tier 4)")]
+        self.multiworld.regions.extend([menu, *tiers])
 
         for loc_name, loc_id in LOCATION_TABLE.items():
-            if any(k in loc_name for k in ["$100M", "$250M", "$500M", "$1B", "1,000,000", "5,000,000", "30 Games"]):
-                target = rd_lab
-            elif any(k in loc_name for k in ["$2.5M", "$5M", "$10M", "$25M", "$50M", "50,000", "100,000", "250,000", "500,000", "15 Games", "20 Games"]):
-                target = office
-            else:
-                target = garage
-            target.locations.append(GDTLocation(self.player, loc_name, loc_id, target))
+            region = tiers[_tier(loc_name)]
+            loc = GDTLocation(self.player, loc_name, loc_id, region)
+            if loc_name in MISSABLE:
+                loc.progress_type = LocationProgressType.EXCLUDED
+            if loc_name in STAFF_RULES:
+                licenses, offices = STAFF_RULES[loc_name]
+                loc.access_rule = (lambda s, l=licenses, o=offices:
+                                   s.has("Progressive Staff License", self.player, l)
+                                   and s.has("Progressive Office Upgrade", self.player, o))
+            elif loc_name == "Achievement: Diversity":
+                # a hit game in every genre: needs all genres you didn't start with
+                genres = [f"Genre: {g}" for g in STARTING_GENRE_CHOICES + ["Casual"] if g not in self.starting_genres]
+                loc.access_rule = lambda s, g=genres: s.has_all(g, self.player)
+            region.locations.append(loc)
 
-        menu.connect(garage)
-        garage.connect(office, rule=lambda state: state.has("Progressive Office Upgrade", self.player, 1))
-        office.connect(rd_lab, rule=lambda state: state.has("Progressive Office Upgrade", self.player, 2))
+        menu.connect(tiers[0])
+        for i in range(1, 4):
+            tiers[i - 1].connect(tiers[i], rule=lambda s, n=i: s.has("Progressive Office Upgrade", self.player, n))
 
     def create_items(self) -> None:
         pool: List[GDTItem] = []
-        # Add 3 Progressive Office Upgrades + all Genres, Topics, and Platforms
-        pool.append(self.create_item("Progressive Office Upgrade"))
-        pool.append(self.create_item("Progressive Office Upgrade"))
-        pool.append(self.create_item("Progressive Office Upgrade"))
-
+        for name, count in PROGRESSIVE.items():
+            pool += [self.create_item(name) for _ in range(count)]
+        excluded = {f"Genre: {g}" for g in self.starting_genres} | {f"Topic: {t}" for t in self.starting_topics}
         for name in ITEM_TABLE:
-            if name != "Progressive Office Upgrade" and not name.startswith("Filler:"):
+            if name not in PROGRESSIVE and name not in FILLERS and name not in excluded:
                 pool.append(self.create_item(name))
-
-        # Pad remaining locations with Investor Cash Grants & Research Bundles
-        fillers = [
-            "Filler: Investor Cash Grant (+$250K)",
-            "Filler: Research Bundle (+25 RP)",
-            "Filler: Hype Campaign (+50 Hype)"
-        ]
+        i = 0
         while len(pool) < len(LOCATION_TABLE):
-            pool.append(self.create_item(fillers[len(pool) % len(fillers)]))
-
+            pool.append(self.create_item(FILLERS[i % len(FILLERS)]))
+            i += 1
         self.multiworld.itempool.extend(pool)
 
+    def get_filler_item_name(self) -> str:
+        return self.random.choice(FILLERS)
+
     def set_rules(self) -> None:
-        self.multiworld.completion_condition[self.player] = lambda state: state.has("Progressive Office Upgrade", self.player, 2)
+        # millionaire ($10M / 100K fans) fits in the small office; tycoon and end-of-game need the studio
+        offices = 1 if self.options.goal.value == 0 else 3
+        self.multiworld.completion_condition[self.player] = (
+            lambda s: s.has("Progressive Office Upgrade", self.player, offices))
+
+    def fill_slot_data(self) -> Dict[str, Any]:
+        return {
+            "goal": int(self.options.goal.value),
+            "end_of_game_year": int(self.options.end_of_game_year.value),
+            "starting_topics": ",".join(self.starting_topics),
+            "starting_genres": ",".join(self.starting_genres),
+        }

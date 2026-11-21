@@ -7,7 +7,7 @@ from .Locations import RetroRewindLocation, LOCATION_TABLE
 
 class RetroRewindWeb(WebWorld):
     theme = "partyTime"
-    tutorials = [Tutorial("Setup Guide", "Setup Retro Rewind for Archipelago.", "English", "setup_en.md", "setup/en", ["SoT_Rando"])]
+    tutorials = [Tutorial("Setup Guide", "Setup Retro Rewind for Archipelago.", "English", "setup_en.md", "setup/en", ["ioicaleb"])]
 
 class RetroRewindWorld(World):
     """Retro Rewind - Video Store Simulator: Manage your 90s video store, unlock licenses, and expand!"""

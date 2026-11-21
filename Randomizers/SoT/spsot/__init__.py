@@ -20,7 +20,7 @@ class SouthParkSoTWeb(WebWorld):
         "English",
         "setup_en.md",
         "setup/en",
-        ["SoT_Rando"],
+        ["ioicaleb"],
     )]
 
 

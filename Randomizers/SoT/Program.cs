@@ -35,7 +35,7 @@ namespace SoT
             var candidates = new List<string>();
             string? env = Environment.GetEnvironmentVariable("SOT_EXTRACTED_DIR");
             if (!string.IsNullOrWhiteSpace(env)) candidates.Add(env);
-            candidates.Add("/mnt/E8A2D79FA2D77114/Source/repos/SoT_Rando/SoT");
+            candidates.Add("/mnt/E8A2D79FA2D77114/Source/repos/GameRandomizers/Unpacked Games/SoT");
             candidates.Add("/mnt/E8A2D79FA2D77114/Source/repos/GameRandomizers/Randomizers/SoT");
             foreach (string start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
                 for (var dir = new DirectoryInfo(start); dir != null; dir = dir.Parent)
@@ -107,28 +107,38 @@ namespace SoT
             string? password = Console.ReadLine();
             if (string.IsNullOrWhiteSpace(password)) password = null;
 
-            var session = ArchipelagoSessionFactory.CreateSession(host, port);
+            ArchipelagoSession session;
             LoginResult loginResult;
-            try
+            while (true)
             {
-                loginResult = session.TryConnectAndLogin(
-                    "South Park: The Stick of Truth",
-                    slotName,
-                    ItemsHandlingFlags.AllItems,
-                    password: password
-                );
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[CONNECTION ERROR] {ex.Message}");
-                return;
-            }
+                Console.WriteLine($"Connecting to {host}:{port} as '{slotName}'...");
+                session = ArchipelagoSessionFactory.CreateSession(host, port);
+                try
+                {
+                    loginResult = session.TryConnectAndLogin(
+                        "South Park: The Stick of Truth",
+                        slotName,
+                        ItemsHandlingFlags.AllItems,
+                        password: password
+                    );
+                }
+                catch (Exception ex)
+                {
+                    loginResult = new LoginFailure(ex.Message);
+                }
+                if (loginResult.Successful) break;
 
-            if (!loginResult.Successful)
-            {
-                var failure = (LoginFailure)loginResult;
-                Console.WriteLine($"[LOGIN FAILED] {string.Join(", ", failure.Errors)}");
-                return;
+                Console.WriteLine($"[LOGIN FAILED] {string.Join(", ", ((LoginFailure)loginResult).Errors)}");
+                Console.WriteLine("  Nothing has been patched yet: the game still has the PREVIOUS seed's items in it.");
+                Console.WriteLine("  If the server says 'Hosting game at <public ip>', connect with localhost:38281 instead.");
+                Console.Write("Press ENTER to retry, or type a new address (host:port): ");
+                string? retry = Console.ReadLine()?.Trim();
+                if (retry == null) return;   // stdin closed
+                if (retry.Length > 0)
+                {
+                    host = retry.Contains(':') ? retry.Split(':')[0] : retry;
+                    port = retry.Contains(':') && int.TryParse(retry.Split(':')[1], out int rp) ? rp : 38281;
+                }
             }
 
             var success = (LoginSuccessful)loginResult;
@@ -224,8 +234,21 @@ namespace SoT
                 searchPos = strStart + Math.Max(1, len);
             }
 
-            ApplyMultiworldPatchToArchive(origGen, slotMapping, myPlayerSlot, indexToBlueprintHash, blueprintHashToLocations,
-                new HashSet<long>(unlockByItemId.Keys));
+            // The game reads data_archive.oaf at startup: patching while it runs does nothing (or corrupts what it loaded).
+            while (FindTrueGamePid() != -1)
+            {
+                Console.WriteLine("[WAIT] The game is running. Close it completely so the archive can be patched for this seed.");
+                Thread.Sleep(2000);
+            }
+
+            if (!ApplyMultiworldPatchToArchive(origGen, slotMapping, myPlayerSlot, indexToBlueprintHash, blueprintHashToLocations,
+                    new HashSet<long>(unlockByItemId.Keys), seedFromRoom))
+            {
+                Console.WriteLine("[FATAL] The archive was NOT patched for this seed. Fix the error above and restart the client.");
+                Console.WriteLine("Press ENTER to exit.");
+                Console.ReadLine();
+                return;
+            }
 
             var pendingFriendUnlocks = new Queue<string>();
             var pendingUnlocks = new Queue<(string name, uint hash)>();
@@ -629,20 +652,22 @@ namespace SoT
         }
 
         
-        static void ApplyMultiworldPatchToArchive(
+        static bool ApplyMultiworldPatchToArchive(
             byte[] origGen,
             Dictionary<long, SlotTargetInfo> slotMapping,
             int myPlayerSlot,
             Dictionary<int, uint> indexToBlueprintHash,
             Dictionary<uint, List<long>> blueprintHashToLocations,
-            HashSet<long> deliverableItemIds)
+            HashSet<long> deliverableItemIds,
+            string seed)
         {
             string oafPath = Path.Combine(GameDir, "data_archive.oaf");
             string cleanOafPath = oafPath + ".clean";
+            string seedMarker = oafPath + ".seed";
             if (!File.Exists(cleanOafPath))
             {
                 Console.WriteLine($"[ERROR] Clean archive backup not found at {cleanOafPath}");
-                return;
+                return false;
             }
             byte[] patchedGen = (byte[])origGen.Clone();
             int tableStart = 0x05768;
@@ -703,20 +728,45 @@ namespace SoT
                 }
             }
 
-            File.Copy(cleanOafPath, oafPath, overwrite: true);
-            byte[] oafBytes = File.ReadAllBytes(oafPath);
-            int genOff = ((ReadOnlySpan<byte>)oafBytes).IndexOf(origGen);
-            using FileStream fs = new FileStream(oafPath, FileMode.Open, FileAccess.Write);
-            if (genOff != -1)
+            try
             {
-                fs.Seek(genOff, SeekOrigin.Begin);
-                fs.Write(patchedGen, 0, patchedGen.Length);
-                PatchJimboDialogue(fs, oafBytes);
-                Console.WriteLine($"[ARCHIVE PATCHED at 0x{genOff:X8}] {localPatched} local items placed, {remoteTokenPatched} AP remote/friend checks armed ({deliverableTokens} of them deliverable)!");
+                if (File.Exists(seedMarker)) File.Delete(seedMarker);
+                File.Copy(cleanOafPath, oafPath, overwrite: true);
+                byte[] oafBytes = File.ReadAllBytes(oafPath);
+                int genOff = ((ReadOnlySpan<byte>)oafBytes).IndexOf(origGen);
+                if (genOff == -1)
+                {
+                    Console.WriteLine("[ERROR] Could not locate generated_item_blueprints.ogd inside data_archive.oaf!");
+                    return false;
+                }
+                using (FileStream fs = new FileStream(oafPath, FileMode.Open, FileAccess.Write))
+                {
+                    fs.Seek(genOff, SeekOrigin.Begin);
+                    fs.Write(patchedGen, 0, patchedGen.Length);
+                    PatchJimboDialogue(fs, oafBytes);
+                }
+
+                // Read the table back so a silent write failure can't leave an old seed in place.
+                byte[] check = new byte[patchedGen.Length];
+                using (FileStream vs = new FileStream(oafPath, FileMode.Open, FileAccess.Read))
+                {
+                    vs.Seek(genOff, SeekOrigin.Begin);
+                    int n = 0;
+                    while (n < check.Length) { int r = vs.Read(check, n, check.Length - n); if (r <= 0) break; n += r; }
+                }
+                if (!check.AsSpan().SequenceEqual(patchedGen))
+                {
+                    Console.WriteLine("[ERROR] Verification failed: the item table in data_archive.oaf does not match the patch.");
+                    return false;
+                }
+                File.WriteAllText(seedMarker, seed);
+                Console.WriteLine($"[ARCHIVE PATCHED at 0x{genOff:X8}, seed {seed}] {localPatched} local items placed, {remoteTokenPatched} AP remote/friend checks armed ({deliverableTokens} of them deliverable)!");
+                return true;
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("[ERROR] Could not locate generated_item_blueprints.ogd inside data_archive.oaf!");
+                Console.WriteLine($"[ERROR] Patching data_archive.oaf failed: {ex.Message}");
+                return false;
             }
         }
 

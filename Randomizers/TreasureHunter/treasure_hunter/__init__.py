@@ -7,7 +7,7 @@ from .Locations import TreasureHunterLocation, LOCATION_TABLE
 
 class TreasureHunterWeb(WebWorld):
     theme = 'grass'
-    tutorials = [Tutorial('Setup Guide', 'Setup Treasure Hunter Simulator.', 'English', 'setup_en.md', 'setup/en', ['SoT_Rando'])]
+    tutorials = [Tutorial('Setup Guide', 'Setup Treasure Hunter Simulator.', 'English', 'setup_en.md', 'setup/en', ['ioicaleb'])]
 
 class TreasureHunterWorld(World):
     game = 'Treasure Hunter Simulator'
