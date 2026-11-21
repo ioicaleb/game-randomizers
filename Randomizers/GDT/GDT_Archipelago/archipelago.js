@@ -59,7 +59,8 @@
         20228: "Mod support", 20229: "vrHeadset"
     };
 
-    var GOAL_MILLIONAIRE = 0, GOAL_TYCOON = 1, GOAL_END_OF_GAME = 2;
+    // success_level option -> what you need when you retire (just retire / millionaire / tycoon)
+    var SUCCESS_TARGETS = [{ cash: 0, fans: 0 }, { cash: 1e7, fans: 1e5 }, { cash: 1e8, fans: 1e6 }];
 
     var AP = {
         ws: null, connected: false, connecting: false,
@@ -169,17 +170,27 @@
         checkGoal(comp);
     }
 
+    function shortNumber(n) {
+        return n >= 1e9 ? (n / 1e9).toFixed(1) + "B" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? Math.floor(n / 1e3) + "K" : String(Math.floor(n));
+    }
+
+    // Goal: always retire in the retirement year; the success level adds cash/fan targets on top.
     function checkGoal(comp) {
-        if (AP.goalSent || !AP.connected || AP.slotData.goal === undefined) return;
-        var goal = AP.slotData.goal, done = false;
-        if (goal === GOAL_MILLIONAIRE) done = comp.cash >= 1e7 && comp.fans >= 1e5;
-        else if (goal === GOAL_TYCOON) done = comp.cash >= 1e8 && comp.fans >= 1e6;
-        else if (goal === GOAL_END_OF_GAME) {
-            var year = (typeof Company !== "undefined" && Company.getDate)
-                ? Company.getDate(comp.currentWeek).year : Math.floor(comp.currentWeek / 48) + 1;
-            done = year >= (AP.slotData.end_of_game_year || 35);
-        }
-        if (done) {
+        if (!AP.connected || AP.slotData.retirement_year === undefined) return;
+        var retireYear = AP.slotData.retirement_year;
+        var target = SUCCESS_TARGETS[AP.slotData.success_level || 0] || SUCCESS_TARGETS[0];
+        var year = (typeof Company !== "undefined" && Company.getDate)
+            ? Company.getDate(comp.currentWeek).year : Math.floor(comp.currentWeek / 48) + 1;
+        var cash = comp.cash || 0, fans = comp.fans || 0;
+
+        var text = "Goal: retire in Year " + retireYear + " (now Year " + year + ")";
+        if (target.cash > 0) text += " with $" + shortNumber(target.cash) + " (have $" + shortNumber(Math.max(0, cash)) + ") and " +
+            shortNumber(target.fans) + " fans (have " + shortNumber(fans) + ")";
+        var goalEl = document.getElementById("gdt-ap-goal");
+        if (goalEl) goalEl.textContent = AP.goalSent ? "Goal complete!" : text;
+
+        if (AP.goalSent) return;
+        if (year >= retireYear && cash >= target.cash && fans >= target.fans) {
             AP.goalSent = true;
             sendPacket({ cmd: "StatusUpdate", status: 30 });
             toast("Archipelago", "Goal complete! Your studio has won the multiworld.");
@@ -471,6 +482,9 @@
         var st = document.createElement("div");
         st.style.cssText = "margin-bottom:6px;color:#aad;";
         st.textContent = "Disconnected";
+        var goalLine = document.createElement("div");
+        goalLine.id = "gdt-ap-goal";
+        goalLine.style.cssText = "margin-bottom:6px;color:#fd6;font-size:11px;";
         function input(value, placeholder, type) {
             var el = document.createElement("input");
             el.value = value; el.placeholder = placeholder; if (type) el.type = type;
@@ -485,7 +499,7 @@
         var btn = document.createElement("button");
         btn.textContent = "Connect";
         btn.style.cssText = "width:100%;padding:4px;cursor:pointer;";
-        [title, st, inUrl, inSlot, inPass, btn].forEach(function (el) { box.appendChild(el); });
+        [title, st, goalLine, inUrl, inSlot, inPass, btn].forEach(function (el) { box.appendChild(el); });
         document.body.appendChild(box);
 
         var miniBtn = document.createElement("button");

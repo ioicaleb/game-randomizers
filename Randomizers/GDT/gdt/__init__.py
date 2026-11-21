@@ -153,15 +153,16 @@ class GDTWorld(World):
         return self.random.choice(FILLERS)
 
     def set_rules(self) -> None:
-        # millionaire ($10M / 100K fans) fits in the small office; tycoon and end-of-game need the studio
-        offices = 1 if self.options.goal.value == 0 else 3
+        # The goal is always to retire. Just surviving needs nothing from the multiworld; a millionaire
+        # ($10M / 100K fans) fits in the small office; a tycoon ($100M / 1M fans) needs the full studio.
+        offices = {0: 0, 1: 1, 2: 3}[self.options.success_level.value]
         self.multiworld.completion_condition[self.player] = (
             lambda s: s.has("Progressive Office Upgrade", self.player, offices))
 
     def fill_slot_data(self) -> Dict[str, Any]:
         return {
-            "goal": int(self.options.goal.value),
-            "end_of_game_year": int(self.options.end_of_game_year.value),
+            "retirement_year": int(self.options.retirement_year.value),
+            "success_level": int(self.options.success_level.value),
             "starting_topics": ",".join(self.starting_topics),
             "starting_genres": ",".join(self.starting_genres),
         }

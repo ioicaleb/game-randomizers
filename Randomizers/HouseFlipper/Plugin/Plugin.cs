@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Net.WebSockets;
 using System.Reflection;
@@ -10,47 +11,66 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using BepInEx;
+using Code.GameManagers;
+using Empyrean.HouseFlipper;
 using HarmonyLib;
 using UnityEngine;
 
 namespace HouseFlipperArchipelago
 {
-    [BepInPlugin("com.sotrando.houseflipper.ap", "House Flipper Archipelago", "2.3.0")]
+    [BepInPlugin("com.sotrando.houseflipper.ap", "House Flipper Archipelago", "2.4.0")]
     public class Plugin : BaseUnityPlugin
     {
+        // ---- location ids (must match house_flipper/Locations.py) ----
+        const long ContractBase = 10000, FullCompleteBase = 10100, PerkBase = 10200;
+        const int ContractCount = 20, PerkCheckCount = 20;
+        const long DeedBase = 20070; const int DeedCount = 20;
+
         public static bool Connected = false;
         public static bool GoalSent = false;
         public static int GoalMode = 0;
         public static long NetWorthTarget = 1500000;
         public static int ContractsToWin = 15;
-        public static int TotalItemsReceived = 0;
 
         public static HashSet<long> CheckedLocations = new HashSet<long>();
         public static ConcurrentQueue<string> Outgoing = new ConcurrentQueue<string>();
-        public static ConcurrentQueue<long> PendingItems = new ConcurrentQueue<long>();
+
+        // Received items: the server sends the full list on connect (index 0) and then appends.
+        private static readonly ConcurrentQueue<(int index, List<long> items)> ItemPackets = new ConcurrentQueue<(int, List<long>)>();
+        private static readonly List<long> AllItems = new List<long>();
+
+        // Unlock state, rebuilt from AllItems so a reconnect never stacks anything twice.
         public static Dictionary<string, int> GrantedPerks = new Dictionary<string, int>();
         public static HashSet<int> UnlockedToolEnums = new HashSet<int> { 0, 1, 3 };
         public static HashSet<int> UnlockedDeedIndices = new HashSet<int>();
         public static int ContractPermits = 0;
 
-        public static int PerkCheckCounter = 0;
-        public static int OrderCheckCounter = 0;
-        public static float LastOrderCheckTime = -10f;
+        // Per-multiworld state kept in BepInEx/config so it survives game restarts.
+        private static string _seed = "", _slotName = "";
+        private static int _appliedItems = 0;     // how many received items already paid out their one-shot effect
+        private static int _perkChecks = 0;       // how many skill/perk milestone checks were sent
+
         public static float LastPerkCheckTime = -10f;
         private static bool _baselineCleared = false;
         private static double _pendingCash = 0.0;
+
+        private static GameManager _gm;
+        private static List<HouseInfo> _deedHouses;   // deed index -> house
+        private static bool _houseListWritten = false;
 
         private bool _showConnGui = true;
         private string _url = "ws://localhost:38281";
         private string _slot = "flip";
         private string _pass = "";
         private string _status = "Disconnected (F1 to toggle)";
-        private float _scanTimer = 0f;
+        private float _scanTimer = 0f, _locTimer = 0f;
+        private static BepInEx.Logging.ManualLogSource Log;
 
         private void Awake()
         {
+            Log = Logger;
             var harmony = new Harmony("com.sotrando.houseflipper.ap");
-            var asm = Assembly.Load("Assembly-CSharp");
+            var asm = typeof(HouseInfo).Assembly;
 
             var utType = asm.GetType("UnlockedTools");
             if (utType != null)
@@ -74,21 +94,103 @@ namespace HouseFlipperArchipelago
                 }
             }
 
-            var opType = asm.GetType("OrdersProgress");
-            var mGetOrders = opType?.GetMethod("GetOrdersSortedByRequirements", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+            var mGetOrders = typeof(OrdersProgress).GetMethod("GetOrdersSortedByRequirements", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
             if (mGetOrders != null)
                 harmony.Patch(mGetOrders, postfix: new HarmonyMethod(typeof(Plugin), nameof(OnGetSortedOrders)));
 
-            foreach (var t in asm.GetTypes())
+            // Houses for sale: the house browser asks GameManager.houseToBuyUnlocker whether each house is unlocked.
+            // Its method names are obfuscated, so patch every bool(HouseInfo) method on that class (the extras are
+            // unused decoys). With this, only houses whose deed was received can ever be bought.
+            var unlockerField = typeof(GameManager).GetField("houseToBuyUnlocker", BindingFlags.Public | BindingFlags.Static);
+            int gates = 0;
+            if (unlockerField != null)
             {
-                var mClip = t.GetMethod("PlayCompleteOrderClip", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly);
-                if (mClip != null) harmony.Patch(mClip, postfix: new HarmonyMethod(typeof(Plugin), nameof(OnOrderCompleted)));
-                var mSell = t.GetMethod("HandleSellHouse", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly);
-                if (mSell != null) harmony.Patch(mSell, postfix: new HarmonyMethod(typeof(Plugin), nameof(OnHouseSold)));
+                foreach (var m in unlockerField.FieldType.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+                {
+                    var ps = m.GetParameters();
+                    if (m.ReturnType == typeof(bool) && ps.Length == 1 && ps[0].ParameterType == typeof(HouseInfo))
+                    {
+                        harmony.Patch(m, postfix: new HarmonyMethod(typeof(Plugin), nameof(OnIsHouseUnlocked)));
+                        gates++;
+                    }
+                }
             }
-            Logger.LogInfo("House Flipper Archipelago 2.3.0 loaded!");
+            Logger.LogInfo($"House Flipper Archipelago 2.4.0 loaded ({gates} house-for-sale gates patched).");
+            if (gates == 0) Logger.LogWarning("Could not find the house-for-sale check; deeds will not gate the house browser.");
         }
 
+        // ------------------------------------------------------------------ game access
+        private static GameManager Gm
+        {
+            get
+            {
+                if (_gm == null) _gm = FindObjectOfType<GameManager>();
+                return _gm;
+            }
+        }
+
+        private static PlayerProgress Progress => Gm?.player?.progress;
+
+        private static object GetLivePlayerProgress() => Progress;
+
+        private static object GetLiveSkillsObject()
+        {
+            var progObj = GetLivePlayerProgress();
+            var skillsField = progObj?.GetType().GetField("skills", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+            return skillsField?.GetValue(progObj);
+        }
+
+        /// <summary>Buyable houses in the game's own order; deed N is the Nth of these (the starting office is left out).</summary>
+        private static List<HouseInfo> DeedHouses()
+        {
+            if (_deedHouses != null) return _deedHouses;
+            var dm = Gm?.dataManager;
+            if (dm == null) return null;
+
+            var office = dm.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                .Where(p => p.PropertyType == typeof(HouseInfo) && p.GetIndexParameters().Length == 0)
+                .Select(p => { try { return p.GetValue(dm, null) as HouseInfo; } catch { return null; } })
+                .FirstOrDefault(h => h != null);
+            string officeScene = office != null ? office.GetUniqSceneName() : "";
+
+            var houses = dm.PurchasableHouses()
+                .Where(h => h != null && h.useInGame && !h.IsNullHouse && h.GetUniqSceneName() != "" && h.GetUniqSceneName() != officeScene)
+                .OrderBy(h => h.order).ThenBy(h => h.GetUniqSceneName())
+                .ToList();
+            if (houses.Count == 0) return null;
+            _deedHouses = houses;
+            WriteHouseList(houses, officeScene);
+            return _deedHouses;
+        }
+
+        /// <summary>Writes the deed -> house mapping so the item names in the apworld can be matched to real houses.</summary>
+        private static void WriteHouseList(List<HouseInfo> houses, string officeScene)
+        {
+            if (_houseListWritten) return;
+            _houseListWritten = true;
+            var sb = new StringBuilder();
+            sb.AppendLine($"Starting office (not a deed): {officeScene}");
+            for (int i = 0; i < houses.Count; i++)
+            {
+                var h = houses[i];
+                string deed = i < DeedCount ? $"Deed #{i + 1:00} (item {DeedBase + i})" : "no deed (never for sale)";
+                sb.AppendLine($"{deed}: scene={h.GetUniqSceneName()} name={h.displayName} order={h.order} cost={h.cost}");
+            }
+            try { File.WriteAllText(Path.Combine(Paths.ConfigPath, "HouseFlipperAP_houses.txt"), sb.ToString()); } catch { }
+            Log.LogInfo("Deed -> house mapping:\n" + sb);
+        }
+
+        private static HashSet<string> DeededScenes()
+        {
+            var set = new HashSet<string>();
+            var houses = DeedHouses();
+            if (houses == null) return set;
+            foreach (int d in UnlockedDeedIndices)
+                if (d >= 0 && d < houses.Count) set.Add(houses[d].GetUniqSceneName());
+            return set;
+        }
+
+        // ------------------------------------------------------------------ patches
         private static bool IsGatedTool(int toolVal)
         {
             return toolVal == 2 || toolVal == 4 || toolVal == 5 || toolVal == 6 || toolVal == 7 || toolVal == 8 || toolVal == 9 || toolVal == 10;
@@ -98,18 +200,9 @@ namespace HouseFlipperArchipelago
 
         public static bool OnToolsChooserGate(object[] __args)
         {
-            if (!Connected || __args == null || __args.Length == 0 || __args == null) return true;
+            if (!Connected || __args == null || __args.Length == 0) return true;
             try
             {
-                if (__args is Array arr)
-                {
-                    foreach (var item in arr)
-                    {
-                        int tv = Convert.ToInt32(item);
-                        if (IsGatedTool(tv) && !UnlockedToolEnums.Contains(tv)) return false;
-                    }
-                    return true;
-                }
                 int toolVal = Convert.ToInt32(__args[0]);
                 if (IsGatedTool(toolVal) && !UnlockedToolEnums.Contains(toolVal))
                     return false;
@@ -120,20 +213,27 @@ namespace HouseFlipperArchipelago
 
         public static void OnIsToolUnlocked(object[] __args, ref bool __result)
         {
-            if (!Connected || __args == null || __args.Length == 0 || __args == null) return;
+            if (!Connected || __args == null || __args.Length == 0) return;
             int toolVal = Convert.ToInt32(__args[0]);
             if (toolVal == 1) __result = true;
             else if (IsGatedTool(toolVal)) __result = UnlockedToolEnums.Contains(toolVal);
         }
 
-        public static void OnGetSortedOrders(ref IList __result)
+        public static void OnGetSortedOrders(ref List<MailOrder> __result)
         {
             if (!Connected || __result == null) return;
             int maxAllowed = 4 + (ContractPermits * 4);
-            while (__result.Count > maxAllowed)
-                __result.RemoveAt(__result.Count - 1);
+            if (__result.Count > maxAllowed) __result = __result.Take(maxAllowed).ToList();
         }
 
+        public static void OnIsHouseUnlocked(object[] __args, ref bool __result)
+        {
+            if (!Connected || __args == null || __args.Length == 0 || !(__args[0] is HouseInfo house)) return;
+            if (DeedHouses() == null) return;
+            __result = DeededScenes().Contains(house.GetUniqSceneName());
+        }
+
+        // ------------------------------------------------------------------ checks
         public static void SendCheck(long id)
         {
             if (!Connected) return;
@@ -141,39 +241,107 @@ namespace HouseFlipperArchipelago
                 Outgoing.Enqueue("[{\"cmd\":\"LocationChecks\",\"locations\":[" + id + "]}]");
         }
 
-        public static void OnOrderCompleted()
+        /// <summary>Contract checks come from the save's order progress, so they survive restarts and reconnects.</summary>
+        private static void ScanContracts()
         {
-            if (Time.timeSinceLevelLoad < 5f) return;
-            if (Time.unscaledTime - LastOrderCheckTime < 3f) return;
-            LastOrderCheckTime = Time.unscaledTime;
-
-            int idx = OrderCheckCounter++ % 20;
-            SendCheck(10000 + idx);
-            SendCheck(10100 + idx);
+            var orders = Progress?.ordersProgress;
+            if (orders == null) return;
+            int[] done = orders.GetDoneOrderIds();
+            for (int i = 0; i < Math.Min(ContractCount, done.Length); i++) SendCheck(ContractBase + i);
+            int full = done.Count(id => { try { return orders.GetCompletion(id) >= 100; } catch { return false; } });
+            for (int i = 0; i < Math.Min(ContractCount, full); i++) SendCheck(FullCompleteBase + i);
         }
 
-        public static void OnHouseSold()
+        // ------------------------------------------------------------------ main loop
+        private void Update()
         {
-            if (Time.timeSinceLevelLoad < 5f) return;
-            SendCheck(10300 + (OrderCheckCounter % 15));
+            if (Input.GetKeyDown(KeyCode.F1)) _showConnGui = !_showConnGui;
+            if (Input.GetKeyDown(KeyCode.Tab)) GUI.FocusControl(null);
+
+            while (ItemPackets.TryDequeue(out var pkt)) HandleItems(pkt.index, pkt.items);
+
+            _scanTimer += Time.unscaledDeltaTime;
+            _locTimer += Time.unscaledDeltaTime;
+            if (_scanTimer >= 0.4f)
+            {
+                _scanTimer = 0f;
+                SyncSkillsAndPerks();
+                GrantDeededHouses();
+                CheckGoalCompletion();
+                if (_pendingCash > 0.0 && Progress != null) { double amt = _pendingCash; _pendingCash = 0.0; GrantCash(amt); }
+            }
+            if (_locTimer >= 2f && Connected)
+            {
+                _locTimer = 0f;
+                ScanContracts();
+            }
         }
 
-        private static object GetLivePlayerProgress()
+        private void HandleItems(int index, List<long> items)
         {
-            var asm = Assembly.Load("Assembly-CSharp");
-            var pcType = asm.GetType("Assets.Code.Player.PlayerController");
-            if (pcType == null) return null;
-            var pcObj = FindObjectOfType(pcType);
-            if (pcObj == null) return null;
-            var progField = pcType.GetField("progress", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-            return progField?.GetValue(pcObj);
+            if (index == 0) AllItems.Clear();
+            if (index != AllItems.Count)
+            {
+                Outgoing.Enqueue("[{\"cmd\":\"Sync\"}]");   // missed a packet: ask for the full list again
+                return;
+            }
+            AllItems.AddRange(items);
+            RebuildUnlocks();
+
+            // one-shot effects (cash) only for items this multiworld hasn't paid out yet
+            for (int i = _appliedItems; i < AllItems.Count; i++)
+            {
+                long id = AllItems[i];
+                if (id == 20060) GrantCash(500.0);
+                else if (id == 20061) GrantCash(1500.0);
+                else if (id == 20062) GrantCash(5000.0);
+            }
+            if (AllItems.Count > _appliedItems) { _appliedItems = AllItems.Count; SaveState(); }
+            SyncUnlockedToolsToWheel();
+            SyncSkillsAndPerks();
+            GrantDeededHouses();
         }
 
-        private static object GetLiveSkillsObject()
+        private static void RebuildUnlocks()
         {
-            var progObj = GetLivePlayerProgress();
-            var skillsField = progObj?.GetType().GetField("skills", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-            return skillsField?.GetValue(progObj);
+            ContractPermits = 0;
+            UnlockedToolEnums = new HashSet<int> { 0, 1, 3 };
+            UnlockedDeedIndices = new HashSet<int>();
+            GrantedPerks = new Dictionary<string, int>();
+            foreach (long itemId in AllItems)
+            {
+                if (itemId >= 20001 && itemId <= 20004) ContractPermits = Math.Max(ContractPermits, (int)(itemId - 20000));
+                else if (itemId == 20010) UnlockedToolEnums.Add(10);
+                else if (itemId == 20011) UnlockedToolEnums.Add(2);
+                else if (itemId == 20012) { UnlockedToolEnums.Add(7); UnlockedToolEnums.Add(8); UnlockedToolEnums.Add(9); }
+                else if (itemId == 20013) UnlockedToolEnums.Add(6);
+                else if (itemId == 20014) { UnlockedToolEnums.Add(4); UnlockedToolEnums.Add(5); }
+                else if (itemId >= DeedBase && itemId < DeedBase + DeedCount) UnlockedDeedIndices.Add((int)(itemId - DeedBase));
+                else
+                {
+                    int pIdx = (int)(itemId - 20020);
+                    if (pIdx >= 0 && pIdx < PerkTargets.Length)
+                    {
+                        string key = PerkTargets[pIdx].catField + "." + PerkTargets[pIdx].perkField;
+                        GrantedPerks[key] = Math.Min(3, (GrantedPerks.TryGetValue(key, out int lvl) ? lvl : 0) + 1);
+                    }
+                }
+            }
+        }
+
+        /// <summary>A received deed puts the house in your owned list (once: selling it later is respected).</summary>
+        private static void GrantDeededHouses()
+        {
+            if (!Connected) return;
+            var hp = Progress?.housesProgress;
+            if (hp == null) return;
+            foreach (string scene in DeededScenes())
+            {
+                if (hp.boughtHouseScenes.Contains(scene) || hp.soldHouseScenes.Contains(scene)) continue;
+                if (hp.rentedHouseScenes != null && hp.rentedHouseScenes.Keys.Any(k => k == scene || k.StartsWith(scene + "_"))) continue;
+                hp.MarkAsBought(scene);
+                Log.LogInfo($"Deed received: {scene} is now yours.");
+            }
         }
 
         private static void SyncUnlockedToolsToWheel()
@@ -183,11 +351,10 @@ namespace HouseFlipperArchipelago
             var atField = progObj.GetType().GetField("avaialbleTools", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
             var atObj = atField?.GetValue(progObj);
             var listField = atObj?.GetType().GetField("tools", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+            var asm = typeof(HouseInfo).Assembly;
             if (listField?.GetValue(atObj) is IList toolList)
             {
-                var asm = Assembly.Load("Assembly-CSharp");
-                var utType = asm.GetType("UnlockedTools");
-                var enumType = utType?.GetMethod("IsToolUnlocked")?.GetParameters()[0]?.ParameterType;
+                var enumType = asm.GetType("UnlockedTools")?.GetMethod("IsToolUnlocked")?.GetParameters()[0]?.ParameterType;
                 if (enumType != null)
                 {
                     foreach (int tv in UnlockedToolEnums)
@@ -197,38 +364,44 @@ namespace HouseFlipperArchipelago
                     }
                 }
             }
-            var tcType = Assembly.Load("Assembly-CSharp").GetType("Assets.Code.Player.Tools.ToolsChooser");
+            var tcType = asm.GetType("Assets.Code.Player.Tools.ToolsChooser");
             var tcObj = tcType != null ? FindObjectOfType(tcType) : null;
             var mUpd = tcType?.GetMethod("UpdateAvailableTools", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-            mUpd?.Invoke(tcObj, null);
+            if (tcObj != null) mUpd?.Invoke(tcObj, null);
         }
 
-        private static long GetCurrentNetWorth()
+        private static double GetCash()
         {
             var progObj = GetLivePlayerProgress();
-            if (progObj == null) return 0;
-            double cash = 0.0;
-            var mpField = progObj.GetType().GetField("moneyProgress", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-            var mpObj = mpField?.GetValue(progObj);
-            if (mpObj != null)
+            var mpObj = progObj?.GetType().GetField("moneyProgress", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(progObj);
+            var mField = mpObj?.GetType().GetField("_money", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+            return mField != null ? Convert.ToDouble(mField.GetValue(mpObj)) : 0.0;
+        }
+
+        /// <summary>Net worth = cash + the listed price of every house you own.</summary>
+        private static long GetCurrentNetWorth()
+        {
+            double total = GetCash();
+            var hp = Progress?.housesProgress;
+            var dm = Gm?.dataManager;
+            if (hp != null && dm != null)
             {
-                var mField = mpObj.GetType().GetField("_money", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                if (mField != null) cash = Convert.ToDouble(mField.GetValue(mpObj));
+                foreach (string scene in hp.boughtHouseScenes)
+                {
+                    try { var h = dm.GetHouseBySceneName(scene); if (h != null) total += h.cost; } catch { }
+                }
             }
-            return Math.Max(0L, (long)cash + (UnlockedDeedIndices.Count * 25000L));
+            return Math.Max(0L, (long)total);
         }
 
         private static void GrantCash(double amount)
         {
             var progObj = GetLivePlayerProgress();
             if (progObj == null) { _pendingCash += amount; return; }
-            var mpField = progObj.GetType().GetField("moneyProgress", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-            var mpObj = mpField?.GetValue(progObj);
-            if (mpObj != null)
-            {
-                var mField = mpObj.GetType().GetField("_money", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                if (mField != null) mField.SetValue(mpObj, Convert.ToDouble(mField.GetValue(mpObj)) + amount);
-            }
+            var mpObj = progObj.GetType().GetField("moneyProgress", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(progObj);
+            var mField = mpObj?.GetType().GetField("_money", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+            if (mField != null) mField.SetValue(mpObj, Convert.ToDouble(mField.GetValue(mpObj)) + amount);
+            else _pendingCash += amount;
         }
 
         private static readonly (string catField, string perkField)[] PerkTargets = new[]
@@ -241,76 +414,18 @@ namespace HouseFlipperArchipelago
             ("negotiation", "negotiatePrice"), ("negotiation", "fasterOrder"), ("negotiation", "higherPayment")
         };
 
-        private static readonly string[] HouseSceneIds = new[]
-        {
-            "FirstOffice", "AbandonedHouse", "BurnedHouse", "HackerLoft", "SamartaMyersHouse",
-            "FamilyHouse", "GardenAfterBuilding", "JustMarriedHouse", "PinkKingdom", "TrainCar",
-            "ManCave", "UninhabitedHouse", "HouseOnTheMoon", "ConnoisseurHouse", "CacheInABunker",
-            "13thFloor", "Castle", "CyberpunkLoft", "HucksterHouse", "LuxuryVilla"
-        };
-
-        private void Update()
-        {
-            if (Input.GetKeyDown(KeyCode.F1)) _showConnGui = !_showConnGui;
-            if (Input.GetKeyDown(KeyCode.Tab)) GUI.FocusControl(null);
-
-            _scanTimer += Time.unscaledDeltaTime;
-            if (_scanTimer >= 0.4f)
-            {
-                _scanTimer = 0f;
-                SyncSkillsAndPerks();
-                EnforceHouseGates();
-                CheckGoalCompletion();
-                if (_pendingCash > 0.0) { double amt = _pendingCash; _pendingCash = 0.0; GrantCash(amt); }
-            }
-
-            while (PendingItems.TryDequeue(out long itemId))
-                ApplyReceivedItem(itemId);
-        }
-
         private void CheckGoalCompletion()
         {
             if (!Connected || GoalSent) return;
+            int contractsDone = Progress?.ordersProgress?.DoneCount ?? 0;
             bool won = (GoalMode == 0 && GetCurrentNetWorth() >= NetWorthTarget) ||
-                       (GoalMode == 1 && OrderCheckCounter >= ContractsToWin) ||
-                       (GoalMode == 2 && UnlockedDeedIndices.Count >= 20);
+                       (GoalMode == 1 && contractsDone >= ContractsToWin) ||
+                       (GoalMode == 2 && UnlockedDeedIndices.Count >= DeedCount);
             if (won)
             {
                 GoalSent = true;
                 Outgoing.Enqueue("[{\"cmd\":\"StatusUpdate\",\"status\":30}]");
                 _status = "GOAL COMPLETE! Victory Sent!";
-            }
-        }
-
-        private void EnforceHouseGates()
-        {
-            if (!Connected) return;
-            var progObj = GetLivePlayerProgress();
-            if (progObj == null) return;
-            var hpField = progObj.GetType().GetField("housesProgress", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-            var hpObj = hpField?.GetValue(progObj);
-            var mBuy = hpObj?.GetType().GetMethod("MarkAsBought", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-            var boughtF = hpObj?.GetType().GetField("boughtHouseScenes", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-            var boughtList = boughtF?.GetValue(hpObj) as IList;
-
-            foreach (int dIdx in UnlockedDeedIndices)
-            {
-                if (dIdx >= 0 && dIdx < HouseSceneIds.Length)
-                {
-                    string sceneName = HouseSceneIds[dIdx];
-                    if (boughtList != null && !boughtList.Contains(sceneName) && mBuy != null)
-                        mBuy.Invoke(hpObj, new object[] { sceneName });
-                }
-            }
-
-            var housesField = progObj.GetType().GetField("unlockedHousesToBuy", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-            if (housesField?.GetValue(progObj) is HashSet<string> houseSet)
-            {
-                foreach (int dIdx in UnlockedDeedIndices)
-                    if (dIdx >= 0 && dIdx < HouseSceneIds.Length)
-                        houseSet.Add(HouseSceneIds[dIdx]);
-                while (houseSet.Count > UnlockedDeedIndices.Count)
-                    houseSet.Remove(houseSet.Last());
             }
         }
 
@@ -322,39 +437,33 @@ namespace HouseFlipperArchipelago
             var skillsType = skillsObj.GetType();
             foreach (var t in PerkTargets)
             {
-                var catF = skillsType.GetField(t.catField, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                var catObj = catF?.GetValue(skillsObj);
+                var catObj = skillsType.GetField(t.catField, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(skillsObj);
                 if (catObj == null) continue;
                 var perkF = catObj.GetType().GetField(t.perkField, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                 if (perkF != null && perkF.FieldType == typeof(int))
                 {
-                    string key = t.catField + "." + t.perkField;
-                    int allowed = GrantedPerks.TryGetValue(key, out int lvl) ? lvl : 0;
+                    int allowed = GrantedPerks.TryGetValue(t.catField + "." + t.perkField, out int lvl) ? lvl : 0;
                     if ((int)perkF.GetValue(catObj) != allowed) perkF.SetValue(catObj, allowed);
                 }
             }
 
             if (!Connected) return;
-            var catsField = skillsType.GetField("skillCategories", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-            if (catsField?.GetValue(skillsObj) is IEnumerable cats)
+            if (skillsType.GetField("skillCategories", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(skillsObj) is IEnumerable cats)
             {
                 foreach (var cat in cats)
                 {
                     if (cat == null) continue;
                     var availField = cat.GetType().GetField("numberOfPerksAvailable", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                    if (availField == null) continue;
-                    if ((int)availField.GetValue(cat) > 0)
+                    if (availField == null || (int)availField.GetValue(cat) <= 0) continue;
+                    availField.SetValue(cat, 0);
+                    if (_baselineCleared && Time.timeSinceLevelLoad >= 5f && Time.unscaledTime - LastPerkCheckTime >= 2.0f && _perkChecks < PerkCheckCount)
                     {
-                        availField.SetValue(cat, 0);
-                        if (_baselineCleared && Time.timeSinceLevelLoad >= 5f && Time.unscaledTime - LastPerkCheckTime >= 2.0f)
-                        {
-                            LastPerkCheckTime = Time.unscaledTime;
-                            ScaleConfigFields(cat, 2.2f);
-                            var cfgField = cat.GetType().GetField("skillProgressConfiguration", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                            var cfgObj = cfgField?.GetValue(cat);
-                            if (cfgObj != null) ScaleConfigFields(cfgObj, 2.2f);
-                            SendCheck(10200 + (PerkCheckCounter++ % 30));
-                        }
+                        LastPerkCheckTime = Time.unscaledTime;
+                        ScaleConfigFields(cat, 2.2f);
+                        var cfgObj = cat.GetType().GetField("skillProgressConfiguration", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(cat);
+                        if (cfgObj != null) ScaleConfigFields(cfgObj, 2.2f);
+                        SendCheck(PerkBase + _perkChecks++);
+                        SaveState();
                     }
                 }
                 _baselineCleared = true;
@@ -363,13 +472,12 @@ namespace HouseFlipperArchipelago
 
         private static void ScaleConfigFields(object targetObj, float mult)
         {
+            var skip = new HashSet<string> { "numberOfPerksAvailable", "fastHands", "longDistance", "eyeOfTheMotherInLaw", "tempo", "muscle",
+                "biggerHammer", "paintingBase", "paintMore", "fitter", "plasterer", "tiler", "bricklayer", "mason", "fixer",
+                "negotiatePrice", "fasterOrder", "higherPayment" };
             foreach (var cf in targetObj.GetType().GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))
             {
-                if (cf.Name == "numberOfPerksAvailable" || cf.Name == "fastHands" || cf.Name == "longDistance" || cf.Name == "eyeOfTheMotherInLaw" ||
-                    cf.Name == "tempo" || cf.Name == "muscle" || cf.Name == "biggerHammer" || cf.Name == "paintingBase" || cf.Name == "paintMore" ||
-                    cf.Name == "fitter" || cf.Name == "plasterer" || cf.Name == "tiler" || cf.Name == "bricklayer" || cf.Name == "mason" ||
-                    cf.Name == "fixer" || cf.Name == "negotiatePrice" || cf.Name == "fasterOrder" || cf.Name == "higherPayment")
-                    continue;
+                if (skip.Contains(cf.Name)) continue;
                 if (cf.FieldType == typeof(int))
                 {
                     int val = (int)cf.GetValue(targetObj);
@@ -383,31 +491,36 @@ namespace HouseFlipperArchipelago
             }
         }
 
-        private void ApplyReceivedItem(long itemId)
+        // ------------------------------------------------------------------ persisted state
+        private static string StatePath()
         {
-            TotalItemsReceived++;
-            if (itemId >= 20001 && itemId <= 20004) { ContractPermits = Math.Max(ContractPermits, (int)(itemId - 20000)); return; }
-            if (itemId == 20010) { UnlockedToolEnums.Add(10); SyncUnlockedToolsToWheel(); return; }
-            if (itemId == 20011) { UnlockedToolEnums.Add(2); SyncUnlockedToolsToWheel(); return; }
-            if (itemId == 20012) { UnlockedToolEnums.Add(7); UnlockedToolEnums.Add(8); UnlockedToolEnums.Add(9); SyncUnlockedToolsToWheel(); return; }
-            if (itemId == 20013) { UnlockedToolEnums.Add(6); SyncUnlockedToolsToWheel(); return; }
-            if (itemId == 20014) { UnlockedToolEnums.Add(4); UnlockedToolEnums.Add(5); SyncUnlockedToolsToWheel(); return; }
-            if (itemId == 20060) { GrantCash(500.0); return; }
-            if (itemId == 20061) { GrantCash(1500.0); return; }
-            if (itemId == 20062) { GrantCash(5000.0); return; }
-            if (itemId >= 20070 && itemId <= 20089) { UnlockedDeedIndices.Add((int)(itemId - 20070)); EnforceHouseGates(); return; }
-
-            int pIdx = (int)(itemId - 20020);
-            if (pIdx >= 0 && pIdx < PerkTargets.Length)
-            {
-                var t = PerkTargets[pIdx];
-                string key = t.catField + "." + t.perkField;
-                int cur = GrantedPerks.TryGetValue(key, out int lvl) ? lvl : 0;
-                GrantedPerks[key] = Math.Min(3, cur + 1);
-            }
-            SyncSkillsAndPerks();
+            string safe = Regex.Replace(_seed + "_" + _slotName, "[^A-Za-z0-9_-]", "_");
+            return Path.Combine(Paths.ConfigPath, $"HouseFlipperAP_{safe}.txt");
         }
 
+        private static void LoadState()
+        {
+            _appliedItems = 0; _perkChecks = 0;
+            try
+            {
+                if (!File.Exists(StatePath())) return;
+                foreach (var line in File.ReadAllLines(StatePath()))
+                {
+                    var kv = line.Split('=');
+                    if (kv.Length != 2) continue;
+                    if (kv[0] == "appliedItems") int.TryParse(kv[1], out _appliedItems);
+                    else if (kv[0] == "perkChecks") int.TryParse(kv[1], out _perkChecks);
+                }
+            }
+            catch { }
+        }
+
+        private static void SaveState()
+        {
+            try { File.WriteAllText(StatePath(), $"appliedItems={_appliedItems}\nperkChecks={_perkChecks}\n"); } catch { }
+        }
+
+        // ------------------------------------------------------------------ UI
         private string GetGoalProgressText()
         {
             if (GoalMode == 0)
@@ -416,8 +529,8 @@ namespace HouseFlipperArchipelago
                 int pct = (int)Math.Min(100, (nw * 100) / Math.Max(1, NetWorthTarget));
                 return $"Net Worth: ${nw:N0} / ${NetWorthTarget:N0} ({pct}%)";
             }
-            if (GoalMode == 1) return $"Contracts Completed: {OrderCheckCounter} / {ContractsToWin}";
-            return $"Property Deeds: {UnlockedDeedIndices.Count} / 20";
+            if (GoalMode == 1) return $"Contracts Completed: {Progress?.ordersProgress?.DoneCount ?? 0} / {ContractsToWin}";
+            return $"Property Deeds: {UnlockedDeedIndices.Count} / {DeedCount}";
         }
 
         private void OnGUI()
@@ -426,8 +539,8 @@ namespace HouseFlipperArchipelago
             float rx = Screen.width - 315f;
             GUI.Box(new Rect(rx, 15, 300, 102), "Archipelago Goal Progress");
             GUI.Label(new Rect(rx + 12, 38, 276, 22), GetGoalProgressText());
-            GUI.Label(new Rect(rx + 12, 60, 276, 22), $"Deeds: {UnlockedDeedIndices.Count}/20 | Permits: Tier {ContractPermits}/4");
-            GUI.Label(new Rect(rx + 12, 82, 276, 22), $"AP Items Received: {TotalItemsReceived}");
+            GUI.Label(new Rect(rx + 12, 60, 276, 22), $"Deeds: {UnlockedDeedIndices.Count}/{DeedCount} | Permits: Tier {ContractPermits}/4");
+            GUI.Label(new Rect(rx + 12, 82, 276, 22), $"AP Items Received: {AllItems.Count}");
 
             if (!_showConnGui) return;
             GUI.Box(new Rect(15, 15, 300, 175), "House Flipper Connection (F1)");
@@ -443,6 +556,66 @@ namespace HouseFlipperArchipelago
             }
         }
 
+        // ------------------------------------------------------------------ network
+        private static string JsonEscape(string s) => (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"");
+
+        /// <summary>Splits a server message into its packets' text (top-level objects of the JSON array).</summary>
+        private static IEnumerable<string> SplitPackets(string raw)
+        {
+            int depth = 0, start = -1; bool inStr = false, esc = false;
+            for (int i = 0; i < raw.Length; i++)
+            {
+                char c = raw[i];
+                if (inStr) { if (esc) esc = false; else if (c == '\\') esc = true; else if (c == '"') inStr = false; continue; }
+                if (c == '"') inStr = true;
+                else if (c == '{') { if (depth == 1) start = i; depth++; }
+                else if (c == '}') { depth--; if (depth == 1 && start >= 0) { yield return raw.Substring(start, i - start + 1); start = -1; } }
+                else if (c == '[') { if (depth == 0) depth = 1; else depth++; }
+                else if (c == ']') depth--;
+            }
+        }
+
+        private void HandlePacket(string pkt, string slot)
+        {
+            if (pkt.Contains("\"cmd\":\"RoomInfo\"") || pkt.Contains("\"cmd\": \"RoomInfo\""))
+            {
+                var ms = Regex.Match(pkt, "\"seed_name\"\\s*:\\s*\"([^\"]*)\"");
+                if (ms.Success) _seed = ms.Groups[1].Value;
+            }
+            else if (Regex.IsMatch(pkt, "\"cmd\"\\s*:\\s*\"Connected\""))
+            {
+                _slotName = slot;
+                LoadState();
+                CheckedLocations.Clear();
+                var mcl = Regex.Match(pkt, "\"checked_locations\"\\s*:\\s*\\[([^\\]]*)\\]");
+                if (mcl.Success)
+                    foreach (var part in mcl.Groups[1].Value.Split(','))
+                        if (long.TryParse(part.Trim(), out long l)) CheckedLocations.Add(l);
+                var mg = Regex.Match(pkt, "\"goal\"\\s*:\\s*(\\d+)");
+                if (mg.Success) int.TryParse(mg.Groups[1].Value, out GoalMode);
+                var mn = Regex.Match(pkt, "\"net_worth_target\"\\s*:\\s*(\\d+)");
+                if (mn.Success) long.TryParse(mn.Groups[1].Value, out NetWorthTarget);
+                var mc = Regex.Match(pkt, "\"contracts_to_win\"\\s*:\\s*(\\d+)");
+                if (mc.Success) int.TryParse(mc.Groups[1].Value, out ContractsToWin);
+                GoalSent = false;
+                Connected = true;
+                _status = "Connected as " + slot + "!";
+            }
+            else if (Regex.IsMatch(pkt, "\"cmd\"\\s*:\\s*\"ReceivedItems\""))
+            {
+                var mi = Regex.Match(pkt, "\"index\"\\s*:\\s*(\\d+)");
+                int index = mi.Success ? int.Parse(mi.Groups[1].Value) : 0;
+                var items = new List<long>();
+                foreach (Match m in Regex.Matches(pkt, "\"item\"\\s*:\\s*(\\d+)"))
+                    if (long.TryParse(m.Groups[1].Value, out long itemId)) items.Add(itemId);
+                ItemPackets.Enqueue((index, items));
+            }
+            else if (Regex.IsMatch(pkt, "\"cmd\"\\s*:\\s*\"ConnectionRefused\""))
+            {
+                _status = "Refused: " + Regex.Match(pkt, "\"errors\"\\s*:\\s*\\[([^\\]]*)\\]").Groups[1].Value;
+            }
+        }
+
         private async Task ConnectLoopAsync(string url, string slot, string pass)
         {
             try
@@ -451,7 +624,8 @@ namespace HouseFlipperArchipelago
                 if (!url.StartsWith("ws://") && !url.StartsWith("wss://")) url = "ws://" + url;
                 var ws = new ClientWebSocket();
                 await ws.ConnectAsync(new Uri(url), CancellationToken.None);
-                string pkt = "[{\"cmd\":\"Connect\",\"password\":\"" + pass + "\",\"game\":\"House Flipper\",\"name\":\"" + slot + "\",\"uuid\":\"hf-ap-v23\",\"version\":{\"major\":0,\"minor\":5,\"build\":0,\"class\":\"Version\"},\"items_handling\":7,\"tags\":[\"AP\"]}]";
+                string pkt = "[{\"cmd\":\"Connect\",\"password\":\"" + JsonEscape(pass) + "\",\"game\":\"House Flipper\",\"name\":\"" + JsonEscape(slot) +
+                             "\",\"uuid\":\"hf-ap-" + JsonEscape(slot) + "\",\"version\":{\"major\":0,\"minor\":6,\"build\":0,\"class\":\"Version\"},\"items_handling\":7,\"tags\":[\"AP\"],\"slot_data\":true}]";
                 await ws.SendAsync(new ArraySegment<byte>(Encoding.UTF8.GetBytes(pkt)), WebSocketMessageType.Text, true, CancellationToken.None);
 
                 _ = Task.Run(async () =>
@@ -464,33 +638,21 @@ namespace HouseFlipperArchipelago
                     }
                 });
 
-                var buf = new byte[8192];
+                var buf = new byte[65536];
                 while (ws.State == WebSocketState.Open)
                 {
-                    var sb = new StringBuilder();
+                    var bytes = new List<byte>();
                     WebSocketReceiveResult res;
                     do
                     {
                         res = await ws.ReceiveAsync(new ArraySegment<byte>(buf), CancellationToken.None);
-                        sb.Append(Encoding.UTF8.GetString(buf, 0, res.Count));
+                        bytes.AddRange(new ArraySegment<byte>(buf, 0, res.Count));
                     } while (!res.EndOfMessage);
-                    string raw = sb.ToString();
-                    if (raw.Contains("\"Connected\""))
-                    {
-                        Connected = true;
-                        _status = "Connected as " + slot + "!";
-                        var mg = Regex.Match(raw, "\"goal\"\\s*:\\s*(\\d+)");
-                        if (mg.Success) int.TryParse(mg.Groups[1].Value, out GoalMode);
-                        var mn = Regex.Match(raw, "\"net_worth_target\"\\s*:\\s*(\\d+)");
-                        if (mn.Success) long.TryParse(mn.Groups[1].Value, out NetWorthTarget);
-                        var mc = Regex.Match(raw, "\"contracts_to_win\"\\s*:\\s*(\\d+)");
-                        if (mc.Success) int.TryParse(mc.Groups[1].Value, out ContractsToWin);
-                    }
-                    if (raw.Contains("\"ReceivedItems\""))
-                        foreach (Match m in Regex.Matches(raw, "\"item\"\\s*:\\s*(\\d+)"))
-                            if (long.TryParse(m.Groups[1].Value, out long itemId))
-                                PendingItems.Enqueue(itemId);
+                    string raw = Encoding.UTF8.GetString(bytes.ToArray());   // decode whole message (multi-byte chars can span frames)
+                    foreach (var p in SplitPackets(raw)) HandlePacket(p, slot);
                 }
+                Connected = false;
+                _status = "Disconnected";
             }
             catch (Exception ex) { Connected = false; _status = "Err: " + ex.Message; }
         }
