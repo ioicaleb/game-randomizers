@@ -8,6 +8,27 @@ from BaseClasses import Item
 
 DATA = json.loads(pkgutil.get_data(__name__, "sol_data.json").decode("utf-8"))
 
+_SMALL = {"a", "an", "and", "as", "at", "but", "by", "for", "from", "in", "into", "of", "on", "or", "the", "to", "with"}
+
+
+def title_case(name: str) -> str:
+    """The game writes item names in lowercase ("emerald necklace of the Frog God"); show them in title case.
+    Small words stay lowercase (except first), and words the game already capitalizes are kept."""
+    words = name.split(" ")
+    out = []
+    for i, w in enumerate(words):
+        if w[:1].isupper() or (i > 0 and w in _SMALL):
+            out.append(w)
+        else:
+            out.append(w[:1].upper() + w[1:])
+    return " ".join(out)
+
+
+# display names only: the plugin works from the game's own ids, so this changes nothing in game
+for _group in ("important", "gifts"):
+    for _entry in DATA[_group]:
+        _entry["name"] = title_case(_entry["name"])
+
 
 class ShadowsOverLoathingItem(Item):
     game: str = "Shadows Over Loathing"

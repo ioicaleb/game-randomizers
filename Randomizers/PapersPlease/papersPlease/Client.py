@@ -70,6 +70,11 @@ class PapersPleaseContext(CommonContext):
     game = GAME
     items_handling = 0b111
 
+    def make_gui(self):
+        ui = super().make_gui()
+        ui.base_title = "Archipelago Papers, Please Client"
+        return ui
+
     def __init__(self, server_address: str | None, password: str | None) -> None:
         super().__init__(server_address, password)
         self.slot_data: dict = {}
@@ -102,7 +107,7 @@ class PapersPleaseContext(CommonContext):
             self.all_items += [it.item if hasattr(it, "item") else it["item"] for it in args.get("items", [])]
 
     def state_lines(self) -> list[str]:
-        lines = [f"slot {self.seed_name}-{self.slot}", f"toolmask {TOOL_MASK}"]
+        lines = [f"slot {self.server_seed_name or self.seed_name}-{self.slot}", f"toolmask {TOOL_MASK}"]
         for index, item in enumerate(self.all_items):
             name = ID_TO_ITEM.get(item, "")
             if name in TOOLS:

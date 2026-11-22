@@ -33,7 +33,9 @@ namespace PapersPleaseArchipelago
             L = Log;
             Dir = Path.Combine(Paths.ConfigPath, "PapersPleaseAP");
             Directory.CreateDirectory(Dir);
-            Harmony.CreateAndPatchAll(typeof(Patches));
+            var harmony = new Harmony("com.ioicaleb.papersplease.ap");
+            harmony.PatchAll(typeof(Patches));
+            foreach (var m in harmony.GetPatchedMethods()) L.LogInfo("patched " + m.DeclaringType?.Name + "." + m.Name);
             AddComponent<Ticker>();
             L.LogInfo("Papers, Please Archipelago loaded. Bridge folder: " + Dir);
         }
@@ -135,11 +137,13 @@ namespace PapersPleaseArchipelago
         static string SaveId() { try { return Story?.saveId ?? "nosave"; } catch { return "nosave"; } }
 
         // Every story day: randomized tools follow the multiworld; the rest of the day's features stay vanilla.
+        // Haxe-generated constructors are tiny wrappers around a static __hx_ctor_* method, and the compiler inlines
+        // the wrapper, so the real constructor never runs on its own. Patch the __hx_ctor methods instead.
         [HarmonyPostfix]
-        [HarmonyPatch(typeof(play.day.Day), MethodType.Constructor,
-            new[] { typeof(play.day.DayRun), typeof(int), typeof(play.day.Endless) })]
-        static void DayCreated(play.day.Day __instance, play.day.DayRun run_, int id_, play.day.Endless endless_)
+        [HarmonyPatch(typeof(play.day.Day), "__hx_ctor_play_day_Day")]
+        static void DayCreated(play.day.Day __hx_this, play.day.DayRun run_, int id_, play.day.Endless endless_)
         {
+            var __instance = __hx_this;
             try
             {
                 if (endless_ != null) return;                       // endless mode isn't part of the randomizer
@@ -147,7 +151,7 @@ namespace PapersPleaseArchipelago
                 SaveMemory.Use(SaveId());
                 int vanilla = __instance.featureFlags;
                 Plugin.L.LogInfo($"day {id_}: vanilla features 0x{vanilla:X}");
-                Events.Emit("day " + id_);
+                for (int d = 1; d <= id_; d++) Events.Emit("day " + d);   // reaching a day means you worked every day before it
                 if (!State.Loaded) return;
                 __instance.featureFlags = (vanilla & ~State.ToolMask) | (State.ReceivedTools & State.ToolMask);
                 Plugin.L.LogInfo($"day {id_}: features now 0x{__instance.featureFlags:X}");
@@ -219,8 +223,7 @@ namespace PapersPleaseArchipelago
 
         // Endings
         [HarmonyPostfix]
-        [HarmonyPatch(typeof(play.screen.EndScreen), MethodType.Constructor,
-            new[] { typeof(app.ent.Ent), typeof(play.AlltimeStats), typeof(data.FactSet), typeof(string) })]
+        [HarmonyPatch(typeof(play.screen.EndScreen), "__hx_ctor_play_screen_EndScreen")]
         static void EndReached(string endId_)
         {
             Events.Emit("ending " + endId_);

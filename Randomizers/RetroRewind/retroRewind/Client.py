@@ -74,6 +74,11 @@ class RetroRewindContext(CommonContext):
     game = GAME
     items_handling = 0b111
 
+    def make_gui(self):
+        ui = super().make_gui()
+        ui.base_title = "Archipelago Retro Rewind Client"
+        return ui
+
     def __init__(self, server_address: str | None, password: str | None) -> None:
         super().__init__(server_address, password)
         self.slot_data: dict = {}
@@ -107,7 +112,7 @@ class RetroRewindContext(CommonContext):
     # ---- state for the mod ----
     def state_lines(self) -> list[str]:
         names = [ID_TO_ITEM.get(i, "") for i in self.all_items]
-        lines = [f"option slot {self.seed_name}-{self.slot}",
+        lines = [f"option slot {self.server_seed_name or self.seed_name}-{self.slot}",
                  f"option the_grudge {self.slot_data.get('the_grudge', 1)}",
                  f"option eternal_sunshine {self.slot_data.get('eternal_sunshine', 1)}",
                  f"genre {START_GENRE}"]

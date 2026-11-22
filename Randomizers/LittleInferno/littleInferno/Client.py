@@ -252,6 +252,9 @@ class Profile:
     def finished_game(self) -> bool:
         return self.mem.u32(self.base + 0x58) != 0
 
+    def coins(self) -> int:
+        return self.mem.u32(self.r + 0x8)
+
     def add_money(self, coins: int = 0, stamps: int = 0) -> None:
         if coins:
             self.mem.write_u32(self.r + 0x8, min(999, self.mem.u32(self.r + 0x8) + coins))
@@ -312,6 +315,11 @@ class LittleInfernoContext(CommonContext):
     game = "Little Inferno"
     items_handling = 0b111
 
+    def make_gui(self):
+        ui = super().make_gui()
+        ui.base_title = "Archipelago Little Inferno Client"
+        return ui
+
     def __init__(self, server_address: str | None, password: str | None) -> None:
         super().__init__(server_address, password)
         self.goal_mode = 0
@@ -319,6 +327,7 @@ class LittleInfernoContext(CommonContext):
         self.all_items: list[int] = []
         self.catalogs: list[tuple[int, list[int]]] | None = None
         self.last_status = "Waiting for Little Inferno..."
+        self.last_coins: int | None = None
 
     async def server_auth(self, password_requested: bool = False) -> None:
         if password_requested and not self.password:
@@ -385,6 +394,7 @@ async def little_inferno_sync_task(ctx: LittleInfernoContext) -> None:
                 logger.info(f"Found Little Inferno ({build} build, pid {mem.pid}).")
             if not mem.alive():
                 logger.info("Little Inferno closed.")
+                ctx.last_coins = None
                 mem.close()
                 mem = None
                 continue
@@ -400,16 +410,27 @@ async def little_inferno_sync_task(ctx: LittleInfernoContext) -> None:
                 prof = Profile(mem)
             except LookupError:
                 ctx.last_status = "Load a fireplace save in the game."
+                ctx.last_coins = None
                 continue
 
             # --- catalogs follow the multiworld: locked until its Catalog Unlock arrives ---
+            # Buying a catalog in the game unlocks it, but only its Catalog Unlock item may open it: re-lock it and
+            # refund the coins it cost (the drop in coins since the last check, half a second ago).
             open_cats = ctx.unlocked_catalogs()
+            coins_now = prof.coins()
             for k, (cat_id, _) in enumerate(ctx.catalogs):
-                if k + 1 > 1:
-                    prof.set_catalog_locked(cat_id, (k + 1) not in open_cats)
+                if k + 1 > 1 and prof.set_catalog_locked(cat_id, (k + 1) not in open_cats) \
+                        and (k + 1) not in open_cats and ctx.last_coins is not None:
+                    refund = max(0, ctx.last_coins - coins_now)
+                    if refund:
+                        prof.add_money(coins=refund)
+                        coins_now += refund
+                    logger.info(f"Catalog {k + 1} is sealed until its Catalog Unlock arrives from the multiworld. "
+                                f"Refunded {refund} coins.")
+            ctx.last_coins = coins_now
 
             # --- one-shot items ---
-            key = f"{ctx.seed_name}:{ctx.slot}:{prof.profile_id:08x}"
+            key = f"{ctx.server_seed_name or ctx.seed_name}:{ctx.slot}:{prof.profile_id:08x}"
             done = ctx.applied_count(key)
             if done < len(ctx.all_items):
                 for item in ctx.all_items[done:]:
