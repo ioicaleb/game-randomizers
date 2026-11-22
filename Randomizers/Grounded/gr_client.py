@@ -1,12 +1,24 @@
-import asyncio, glob, json, os, websockets
+import asyncio, glob, json, os, re, websockets
 
 APPIDS = ['962130']
 
+
+def steam_libraries():
+    """Every Steam library's steamapps folder: $STEAM_LIBRARY first, then the ones listed in Steam's libraryfolders.vdf."""
+    home = os.path.expanduser("~")
+    libs = [os.environ["STEAM_LIBRARY"]] if os.environ.get("STEAM_LIBRARY") else []
+    for root in (os.path.join(home, ".steam/steam/steamapps"), os.path.join(home, ".local/share/Steam/steamapps")):
+        libs.append(root)
+        try:
+            with open(os.path.join(root, "libraryfolders.vdf"), encoding="utf-8") as f:
+                libs += [os.path.join(m, "steamapps") for m in re.findall(r'"path"\s+"([^"]+)"', f.read())]
+        except OSError:
+            pass
+    return list(dict.fromkeys(libs))
+
+
 def find_save_files():
-    roots = [
-        "/mnt/E8A2D79FA2D77114/SteamLibrary/steamapps/compatdata",
-        os.path.expanduser("~/.local/share/Steam/steamapps/compatdata"),
-    ]
+    roots = [os.path.join(lib, "compatdata") for lib in steam_libraries()]
     found = []
     for r in roots:
         for aid in APPIDS:
@@ -17,7 +29,9 @@ def find_save_files():
 
 async def main():
     url = input("Server (default ws://localhost:38281): ").strip() or "ws://localhost:38281"
-    slot = input("Slot Name: ").strip() or 'Grounded'
+    slot = ""
+    while not slot:
+        slot = input("Slot Name (your player name from the YAML): ").strip()
     pw = input("Password (blank if none): ").strip()
 
     checked = set()

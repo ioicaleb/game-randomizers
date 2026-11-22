@@ -25,8 +25,29 @@ namespace SoT
         // Folder that contains the extracted game files ("global/loot_system/...").
         // Override with the SOT_EXTRACTED_DIR environment variable; otherwise it is auto-detected.
         static readonly string ExtractedFolder = ResolveExtractedFolder();
+        // Steam library that holds the game (override with STEAM_LIBRARY, e.g. /path/to/SteamLibrary/steamapps).
+        static readonly string SteamLibrary = Environment.GetEnvironmentVariable("STEAM_LIBRARY") ?? FindSteamLibrary();
+
+        /// <summary>The Steam library (".../steamapps") that has the game installed, read from Steam's libraryfolders.vdf.</summary>
+        static string FindSteamLibrary()
+        {
+            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            var libs = new List<string> { Path.Combine(home, ".steam/steam/steamapps"), Path.Combine(home, ".local/share/Steam/steamapps") };
+            foreach (string vdf in libs.Select(l => Path.Combine(l, "libraryfolders.vdf")).ToList())
+            {
+                try
+                {
+                    foreach (System.Text.RegularExpressions.Match m in
+                             System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(vdf), "\"path\"\\s+\"([^\"]+)\""))
+                        libs.Add(Path.Combine(m.Groups[1].Value.Replace("\\\\", "/"), "steamapps"));
+                }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+            return libs.FirstOrDefault(l => Directory.Exists(Path.Combine(l, "common/South Park - The Stick of Truth"))) ?? libs[0];
+        }
         static readonly string GameDir = Environment.GetEnvironmentVariable("SOT_GAME_DIR")
-            ?? "/mnt/E8A2D79FA2D77114/SteamLibrary/steamapps/common/South Park - The Stick of Truth";
+            ?? Path.Combine(SteamLibrary, "common/South Park - The Stick of Truth");
 
         const string BlueprintRelPath = "global/loot_system/generated_item_blueprints.ogd";
 
@@ -35,30 +56,16 @@ namespace SoT
             var candidates = new List<string>();
             string? env = Environment.GetEnvironmentVariable("SOT_EXTRACTED_DIR");
             if (!string.IsNullOrWhiteSpace(env)) candidates.Add(env);
-            candidates.Add("/mnt/E8A2D79FA2D77114/Source/repos/GameRandomizers/Unpacked Games/SoT");
-            candidates.Add("/mnt/E8A2D79FA2D77114/Source/repos/GameRandomizers/Randomizers/SoT");
             foreach (string start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
                 for (var dir = new DirectoryInfo(start); dir != null; dir = dir.Parent)
                 {
                     candidates.Add(dir.FullName);
                     candidates.Add(Path.Combine(dir.FullName, "SoT"));
+                    candidates.Add(Path.Combine(dir.FullName, "Unpacked Games", "SoT"));
                 }
 
             foreach (string c in candidates)
                 if (File.Exists(Path.Combine(c, BlueprintRelPath))) return c;
-
-            // Last resort: look for the file anywhere under the repos folder.
-            try
-            {
-                var opts = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true };
-                foreach (string f in Directory.EnumerateFiles("/mnt/E8A2D79FA2D77114/Source/repos",
-                             "generated_item_blueprints.ogd", opts))
-                {
-                    DirectoryInfo? root = Directory.GetParent(f)?.Parent?.Parent;   // file -> loot_system -> global -> root
-                    if (root != null && File.Exists(Path.Combine(root.FullName, BlueprintRelPath))) return root.FullName;
-                }
-            }
-            catch { }
 
             return candidates[0];   // Main() prints a clear error if this is wrong
         }
@@ -178,6 +185,14 @@ namespace SoT
             Console.WriteLine($"Loaded {unlockByItemId.Count} deliverable unlocks.");
 
             // Seed diagnostics: lets you see at a glance whether you are connected to a NEW multiworld.
+            // Goal: story variables in the save that must all reach a value (see STORY_GOALS in stickOfTruth/__init__.py).
+            string goalName = success.SlotData.TryGetValue("goal", out object? goalObj) ? goalObj?.ToString() ?? "save_south_park" : "save_south_park";
+            var goalFlags = new Dictionary<string, float>();
+            if (success.SlotData.TryGetValue("goal_flags", out object? rawGoal) && rawGoal is JObject goalJ)
+                foreach (var kv in goalJ) goalFlags[kv.Key] = kv.Value!.Value<float>();
+            if (goalFlags.Count == 0) goalFlags["0_b_awinnerisyou"] = 1;      // older seeds: the ending
+            Console.WriteLine($"[GOAL] {goalName.Replace('_', ' ')}  (watching save variables: {string.Join(", ", goalFlags.Keys)})");
+
             string seedFromSlot = success.SlotData.TryGetValue("seed", out object? seedObj) ? seedObj?.ToString() ?? "?" : "?";
             string seedFromRoom = "?";
             try { seedFromRoom = session.RoomState.Seed ?? "?"; } catch { }
@@ -253,7 +268,6 @@ namespace SoT
             var pendingFriendUnlocks = new Queue<string>();
             var pendingUnlocks = new Queue<(string name, uint hash)>();
             int processedReceivedCount = 0;
-            var receivedNames = new HashSet<string>();
             bool goalSent = false;
 
             session.Items.ItemReceived += (ReceivedItemsHelper helper) =>
@@ -264,15 +278,6 @@ namespace SoT
                     processedReceivedCount++;
                     string itemName = item.ItemName;
                     Console.WriteLine($"[AP ITEM RECEIVED] {itemName} (ID {item.ItemId}) from Player #{item.Player}");
-
-                    // Matches the apworld's completion condition: hold both "Passport" and "Princess's Letter".
-                    receivedNames.Add(itemName);
-                    if (!goalSent && receivedNames.Contains("Passport") && receivedNames.Contains("Princess's Letter"))
-                    {
-                        goalSent = true;
-                        Console.WriteLine("[GOAL] Passport + Princess's Letter collected - reporting completion!");
-                        session.SetGoalAchieved();
-                    }
 
                     if (unlockByItemId.TryGetValue(item.ItemId, out uint unlockHash))
                     {
@@ -304,7 +309,7 @@ namespace SoT
 
             // Inventory is read from the game's save files (they list only items you actually own).
             string saveDir = Environment.GetEnvironmentVariable("SOT_SAVE_DIR")
-                ?? "/mnt/E8A2D79FA2D77114/SteamLibrary/steamapps/compatdata/213670/pfx/drive_c/users/steamuser/Documents/My Games/South Park - The Stick of Truth/save";
+                ?? Path.Combine(SteamLibrary, "compatdata/213670/pfx/drive_c/users/steamuser/Documents/My Games/South Park - The Stick of Truth/save");
             string lastSaveStamp = "";
             Console.WriteLine($"[SAVE WATCH] {saveDir}  (checks are sent each time the game writes a save)");
 
@@ -375,6 +380,16 @@ namespace SoT
                             {
                                 lastSaveStamp = stamp;
                                 Console.WriteLine($"[SAVE] {newest.Name}: {owned.Count} known items in inventory");
+                                if (!goalSent)
+                                {
+                                    var vars = ReadSaveVariables(newest.FullName);
+                                    if (vars != null && goalFlags.All(g => vars.TryGetValue(g.Key, out float v) && v >= g.Value))
+                                    {
+                                        goalSent = true;
+                                        Console.WriteLine($"[GOAL] {goalName.Replace('_', ' ')} reached - reporting completion!");
+                                        session.SetGoalAchieved();
+                                    }
+                                }
                                 foreach (var (h, qty) in owned)
                                 {
                                     if (!seenBagHashes.Add(h)) continue;
@@ -489,6 +504,31 @@ namespace SoT
                     owned[hash] = Math.Max(owned.GetValueOrDefault(hash), q1);
             }
             return owned;
+        }
+
+        /// <summary>
+        /// Script variables of a save ("0_b_awinnerisyou", "107_b_school_destroyed", ...) as name -> value.
+        /// Each record starts with the marker 50 F7 B9 00, then [hash][length][capacity] and the name;
+        /// the value is a float 32 bytes after the start of the name (booleans are 0.0 / 1.0).
+        /// </summary>
+        static Dictionary<string, float>? ReadSaveVariables(string path)
+        {
+            byte[] data;
+            try { data = File.ReadAllBytes(path); } catch (IOException) { return null; }
+            if (data.Length < 4 || data[0] != (byte)'S' || data[1] != (byte)'A' || data[2] != (byte)'V' || data[3] != (byte)'E')
+                return null;
+            var vars = new Dictionary<string, float>();
+            for (int o = 16; o + 36 <= data.Length; o++)
+            {
+                if (data[o - 16] != 0x50 || data[o - 15] != 0xF7 || data[o - 14] != 0xB9 || data[o - 13] != 0x00) continue;
+                int len = 0;
+                while (o + len < data.Length && len < 80 && data[o + len] != 0) len++;
+                if (len < 4 || o + len >= data.Length) continue;
+                string name = Encoding.ASCII.GetString(data, o, len);
+                if (name.IndexOf("_b_", StringComparison.Ordinal) < 0 && name.IndexOf("_n_", StringComparison.Ordinal) < 0) continue;
+                vars[name] = BitConverter.ToSingle(data, o + 32);
+            }
+            return vars;
         }
 
         /// <summary>All unlockable hashes in unlockables.ogd (52-byte records, each stores its own file offset at +48).</summary>
@@ -671,21 +711,6 @@ namespace SoT
             }
             byte[] patchedGen = (byte[])origGen.Clone();
             int tableStart = 0x05768;
-            // Remove level caps (+0x44 = 1) & make Clyde's 4 tutorial rack weapons (#978-#981) $0.00
-            for (int idx = 0; idx < 995; idx++)
-            {
-                int structStart = tableStart + (idx * 88);
-                int reqLv = BitConverter.ToInt32(patchedGen, structStart + 0x44);
-                if (idx >= 978 && idx <= 981)
-                {
-                    BitConverter.GetBytes(0).CopyTo(patchedGen, structStart + 0x0C);
-                    BitConverter.GetBytes(1).CopyTo(patchedGen, structStart + 0x44);
-                }
-                else if (reqLv > 1 && reqLv <= 20)
-                {
-                    BitConverter.GetBytes(1).CopyTo(patchedGen, structStart + 0x44);
-                }
-            }
             int localPatched = 0, remoteTokenPatched = 0, deliverableTokens = 0;
             // Diverse pool of 30 fun collectible/junk visuals so remote/friend checks never look like identical Baseball Cards!
             // 1. Inside ApplyMultiworldPatchToArchive:
@@ -725,6 +750,24 @@ namespace SoT
                     int srcOffset = tableStart + (visualIdx * 88) + 4;
                     Array.Copy(origGen, srcOffset, patchedGen, dstOffset, 0x54);
                     remoteTokenPatched++;
+                }
+            }
+
+            // Runs AFTER the clones: a clone copies its whole record (level requirement included) from the original
+            // table, so removing the caps first would let every cloned weapon/armor keep its real requirement.
+            // Remove level caps (+0x44 = 1) & make Clyde's 4 tutorial rack weapons (#978-#981) $0.00
+            for (int idx = 0; idx < 995; idx++)
+            {
+                int structStart = tableStart + (idx * 88);
+                int reqLv = BitConverter.ToInt32(patchedGen, structStart + 0x44);
+                if (idx >= 978 && idx <= 981)
+                {
+                    BitConverter.GetBytes(0).CopyTo(patchedGen, structStart + 0x0C);
+                    BitConverter.GetBytes(1).CopyTo(patchedGen, structStart + 0x44);
+                }
+                else if (reqLv > 1 && reqLv <= 20)
+                {
+                    BitConverter.GetBytes(1).CopyTo(patchedGen, structStart + 0x44);
                 }
             }
 

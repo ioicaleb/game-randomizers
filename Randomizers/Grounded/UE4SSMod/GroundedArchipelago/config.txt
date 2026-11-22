@@ -1,0 +1,3 @@
+ws://localhost:38281
+YourSlotName
+

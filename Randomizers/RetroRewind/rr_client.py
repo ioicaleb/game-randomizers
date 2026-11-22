@@ -1,4 +1,4 @@
-import asyncio, glob, json, os, platform, struct, time, websockets
+import asyncio, glob, json, os, platform, re, struct, time, websockets
 
 PROP_MONEY = b"Money64_14_4E3C8A914A3F4058F90C30BD533FEF7E"
 PROP_LEVEL = b"Level_4_D665A6394BEDE281DFD626929A94188A"
@@ -6,15 +6,25 @@ PROP_QUEST = b"QuestDone_4_5224F922428CA5DFA7E86B9ED8E88D90"
 PROP_UNLCK = b"Unlocked_1_A29582E64DE8D2675CBC1AB7D44C8C4C"
 PROP_ACHV  = b"Unlocked_5_457535AC4191AF9B76F91391BA221BB1"
 
+def steam_libraries():
+    """Every Steam library's steamapps folder: $STEAM_LIBRARY first, then the ones listed in Steam's libraryfolders.vdf."""
+    home = os.path.expanduser("~")
+    libs = [os.environ["STEAM_LIBRARY"]] if os.environ.get("STEAM_LIBRARY") else []
+    for root in (os.path.join(home, ".steam/steam/steamapps"), os.path.join(home, ".local/share/Steam/steamapps")):
+        libs.append(root)
+        try:
+            with open(os.path.join(root, "libraryfolders.vdf"), encoding="utf-8") as f:
+                libs += [os.path.join(m, "steamapps") for m in re.findall(r'"path"\s+"([^"]+)"', f.read())]
+        except OSError:
+            pass
+    return list(dict.fromkeys(libs))
+
+
 def find_save_dir():
     if platform.system() == "Windows":
         return os.path.join(os.environ.get("LOCALAPPDATA", ""), "RetroRewind", "Saved", "SaveGames")
     # Search standard Steam library locations on Linux for AppID 3552140
-    candidates = [
-        os.path.expanduser("~/.local/share/Steam/steamapps/compatdata/3552140"),
-        os.path.expanduser("~/.steam/steam/steamapps/compatdata/3552140"),
-        "/mnt/E8A2D79FA2D77114/SteamLibrary/steamapps/compatdata/3552140"
-    ]
+    candidates = [os.path.join(lib, "compatdata/3552140") for lib in steam_libraries()]
     for base in candidates:
         p = os.path.join(base, "pfx/drive_c/users/steamuser/AppData/Local/RetroRewind/Saved/SaveGames")
         if os.path.isdir(p):
@@ -112,7 +122,9 @@ async def main():
         return
 
     url = input("Archipelago Server (default ws://localhost:38281): ").strip() or "ws://localhost:38281"
-    slot = input("Slot Name: ").strip() or "videos"
+    slot = ""
+    while not slot:
+        slot = input("Slot Name (your player name from the YAML): ").strip()
     pw = input("Password (blank if none): ").strip()
 
     checked = set()

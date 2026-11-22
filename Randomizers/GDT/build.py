@@ -1,17 +1,34 @@
 #!/usr/bin/env python3
-"""Build Game Dev Tycoon: sync the mod's item/location tables from the apworld, zip gdt.apworld, and
-optionally install both.
+"""Game Dev Tycoon helpers.
 
-    python3 build.py             # sync archipelago.js + build gdt.apworld
-    python3 build.py --install   # ...and copy them into Archipelago and the game's mods folder
+    python3 build.py              # sync archipelago.js's item/location tables from gameDevTycoon/
+    python3 build.py --install    # ...and copy the mod into the game's mods folder
+
+The .apworld itself is built by ../../build_apworlds.py (which also runs the sync).
+The game is found through Steam's library list; set GDT_GAME_DIR to override.
 """
-import json, os, re, shutil, sys, zipfile
+import json, os, re, shutil, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-WORLD = os.path.join(HERE, "gdt")
+WORLD = os.path.join(HERE, "gameDevTycoon")
 MOD = os.path.join(HERE, "GDT_Archipelago")
-ARCHIPELAGO = "/mnt/E8A2D79FA2D77114/Games/Archipelago/custom_worlds"
-GAME_MODS = "/mnt/E8A2D79FA2D77114/SteamLibrary/steamapps/common/Game Dev Tycoon/mods/GDT_Archipelago"
+
+
+def game_dir():
+    if os.environ.get("GDT_GAME_DIR"):
+        return os.environ["GDT_GAME_DIR"]
+    home = os.path.expanduser("~")
+    libs = []
+    for root in (os.path.join(home, ".steam/steam/steamapps"), os.path.join(home, ".local/share/Steam/steamapps")):
+        libs.append(root)
+        try:
+            libs += [os.path.join(m, "steamapps") for m in re.findall(r'"path"\s+"([^"]+)"', open(os.path.join(root, "libraryfolders.vdf")).read())]
+        except OSError:
+            pass
+    for lib in libs:
+        if os.path.isdir(os.path.join(lib, "common", "Game Dev Tycoon")):
+            return os.path.join(lib, "common", "Game Dev Tycoon")
+    sys.exit("Game Dev Tycoon not found in any Steam library; set GDT_GAME_DIR")
 
 
 def table(filename, stub, name):
@@ -21,7 +38,7 @@ def table(filename, stub, name):
     return ns[name]
 
 
-def main():
+def sync_tables():
     items = table("Items.py", "from BaseClasses import Item", "ITEM_TABLE")
     locs = table("Locations.py", "from BaseClasses import Location", "LOCATION_TABLE")
 
@@ -35,23 +52,23 @@ def main():
     open(js_path, "w").write(js)
     print(f"archipelago.js: {len(items)} items, {len(locs)} locations")
 
-    out = os.path.join(HERE, "gdt.apworld")
-    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-        for f in sorted(os.listdir(WORLD)):
-            if f.endswith(".py"):
-                z.write(os.path.join(WORLD, f), f"gdt/{f}")
-    print(f"built {out}")
 
+def install_mod():
+    mods = os.path.join(game_dir(), "mods", "GDT_Archipelago")
+    os.makedirs(mods, exist_ok=True)
+    for f in ("archipelago.js", "package.json"):
+        shutil.copy(os.path.join(MOD, f), os.path.join(mods, f))
+    for stale in ("ap_data.js", "source.js"):
+        p = os.path.join(mods, stale)
+        if os.path.exists(p):
+            os.remove(p)
+    print(f"installed the mod to {mods}")
+
+
+def main():
+    sync_tables()
     if "--install" in sys.argv:
-        shutil.copy(out, os.path.join(ARCHIPELAGO, "gdt.apworld"))
-        os.makedirs(GAME_MODS, exist_ok=True)
-        for f in ("archipelago.js", "package.json"):
-            shutil.copy(os.path.join(MOD, f), os.path.join(GAME_MODS, f))
-        for stale in ("ap_data.js", "source.js"):
-            p = os.path.join(GAME_MODS, stale)
-            if os.path.exists(p):
-                os.remove(p)
-        print(f"installed to {ARCHIPELAGO} and {GAME_MODS}")
+        install_mod()
 
 
 if __name__ == "__main__":

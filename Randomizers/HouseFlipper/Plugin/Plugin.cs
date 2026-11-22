@@ -21,7 +21,7 @@ namespace HouseFlipperArchipelago
     [BepInPlugin("com.sotrando.houseflipper.ap", "House Flipper Archipelago", "2.4.0")]
     public class Plugin : BaseUnityPlugin
     {
-        // ---- location ids (must match house_flipper/Locations.py) ----
+        // ---- location ids (must match houseFlipper/Locations.py) ----
         const long ContractBase = 10000, FullCompleteBase = 10100, PerkBase = 10200;
         const int ContractCount = 20, PerkCheckCount = 20;
         const long DeedBase = 20070; const int DeedCount = 20;
@@ -60,7 +60,7 @@ namespace HouseFlipperArchipelago
 
         private bool _showConnGui = true;
         private string _url = "ws://localhost:38281";
-        private string _slot = "flip";
+        private string _slot = "";
         private string _pass = "";
         private string _status = "Disconnected (F1 to toggle)";
         private float _scanTimer = 0f, _locTimer = 0f;

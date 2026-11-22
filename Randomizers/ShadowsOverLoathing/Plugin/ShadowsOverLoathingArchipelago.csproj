@@ -1,16 +1,22 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!-- The game folder (the one containing "Shadows Over Loathing_Data") comes from local.props (git-ignored, next to
+       this file) or the GAME_DIR environment variable:
+       <Project><PropertyGroup><GameDir>/path/to/Shadows Over Loathing</GameDir></PropertyGroup></Project> -->
+  <Import Project="local.props" Condition="Exists('local.props')" />
   <PropertyGroup>
     <TargetFramework>net472</TargetFramework>
     <AssemblyName>ShadowsOverLoathingArchipelago</AssemblyName>
     <LangVersion>latest</LangVersion>
+    <GameDir Condition="'$(GameDir)' == ''">$(GAME_DIR)</GameDir>
+    <GameManaged>$(GameDir)/Shadows Over Loathing_Data/Managed</GameManaged>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="BepInEx"><HintPath>/mnt/E8A2D79FA2D77114/SteamLibrary/steamapps/common/Shadows Over Loathing/Shadows Over Loathing/BepInEx/core/BepInEx.dll</HintPath></Reference>
-    <Reference Include="0Harmony"><HintPath>/mnt/E8A2D79FA2D77114/SteamLibrary/steamapps/common/Shadows Over Loathing/Shadows Over Loathing/BepInEx/core/0Harmony.dll</HintPath></Reference>
-    <Reference Include="Assembly-CSharp"><HintPath>/mnt/E8A2D79FA2D77114/SteamLibrary/steamapps/common/Shadows Over Loathing/Shadows Over Loathing/Shadows Over Loathing_Data/Managed/Assembly-CSharp.dll</HintPath></Reference>
-    <Reference Include="UnityEngine"><HintPath>/mnt/E8A2D79FA2D77114/SteamLibrary/steamapps/common/Shadows Over Loathing/Shadows Over Loathing/Shadows Over Loathing_Data/Managed/UnityEngine.dll</HintPath></Reference>
-    <Reference Include="UnityEngine.CoreModule"><HintPath>/mnt/E8A2D79FA2D77114/SteamLibrary/steamapps/common/Shadows Over Loathing/Shadows Over Loathing/Shadows Over Loathing_Data/Managed/UnityEngine.CoreModule.dll</HintPath></Reference>
-    <Reference Include="UnityEngine.IMGUIModule"><HintPath>/mnt/E8A2D79FA2D77114/SteamLibrary/steamapps/common/Shadows Over Loathing/Shadows Over Loathing/Shadows Over Loathing_Data/Managed/UnityEngine.IMGUIModule.dll</HintPath></Reference>
-    <Reference Include="UnityEngine.InputLegacyModule"><HintPath>/mnt/E8A2D79FA2D77114/SteamLibrary/steamapps/common/Shadows Over Loathing/Shadows Over Loathing/Shadows Over Loathing_Data/Managed/UnityEngine.InputLegacyModule.dll</HintPath></Reference>
+    <Reference Include="BepInEx"><HintPath>$(GameDir)/BepInEx/core/BepInEx.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(GameDir)/BepInEx/core/0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Assembly-CSharp"><HintPath>$(GameManaged)/Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine"><HintPath>$(GameManaged)/UnityEngine.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(GameManaged)/UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.IMGUIModule"><HintPath>$(GameManaged)/UnityEngine.IMGUIModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.InputLegacyModule"><HintPath>$(GameManaged)/UnityEngine.InputLegacyModule.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
 </Project>

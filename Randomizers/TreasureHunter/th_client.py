@@ -1,12 +1,24 @@
-import asyncio, glob, json, os, websockets
+import asyncio, glob, json, os, re, websockets
 
-APPIDS = ['820540']
+APPIDS = ['748300']   # Treasure Hunter Simulator's Steam app id (saves: AppData/Local/TH/Saved/SaveGames)
+
+
+def steam_libraries():
+    """Every Steam library's steamapps folder: $STEAM_LIBRARY first, then the ones listed in Steam's libraryfolders.vdf."""
+    home = os.path.expanduser("~")
+    libs = [os.environ["STEAM_LIBRARY"]] if os.environ.get("STEAM_LIBRARY") else []
+    for root in (os.path.join(home, ".steam/steam/steamapps"), os.path.join(home, ".local/share/Steam/steamapps")):
+        libs.append(root)
+        try:
+            with open(os.path.join(root, "libraryfolders.vdf"), encoding="utf-8") as f:
+                libs += [os.path.join(m, "steamapps") for m in re.findall(r'"path"\s+"([^"]+)"', f.read())]
+        except OSError:
+            pass
+    return list(dict.fromkeys(libs))
+
 
 def find_save_files():
-    roots = [
-        "/mnt/E8A2D79FA2D77114/SteamLibrary/steamapps/compatdata",
-        os.path.expanduser("~/.local/share/Steam/steamapps/compatdata"),
-    ]
+    roots = [os.path.join(lib, "compatdata") for lib in steam_libraries()]
     found = []
     for r in roots:
         for aid in APPIDS:
@@ -17,7 +29,9 @@ def find_save_files():
 
 async def main():
     url = input("Server (default ws://localhost:38281): ").strip() or "ws://localhost:38281"
-    slot = input("Slot Name: ").strip() or 'TreasureHunter'
+    slot = ""
+    while not slot:
+        slot = input("Slot Name (your player name from the YAML): ").strip()
     pw = input("Password (blank if none): ").strip()
 
     checked = set()
@@ -54,15 +68,9 @@ async def main():
                     if base_size is None:
                         base_size = sz
                         print(f"[AUTO-DETECTED] Locked onto {os.path.basename(f)}!")
-                    steps = max(0, (sz - base_size) // 256)
-                    new_locs = []
-                    for i in range(min(100, steps)):
-                        lid = 10000 + i
-                        if lid not in checked:
-                            checked.add(lid)
-                            new_locs.append(lid)
-                    if new_locs:
-                        print(f"[SEND CHECKS] {new_locs}")
-                        await ws.send(json.dumps([{"cmd": "LocationChecks", "locations": new_locs}]))
+                    # The old version guessed checks from the save file's size, which sent wrong checks. Real checks
+                    # (finished quests, unlocked maps, found items) need the in-game mod; until then, only report the save.
+                    print(f"[SAVE] {os.path.basename(f)} changed ({sz} bytes). Checks are not sent yet.")
+
 
 asyncio.run(main())

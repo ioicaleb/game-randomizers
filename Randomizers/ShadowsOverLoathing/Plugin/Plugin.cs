@@ -1,10 +1,18 @@
+// Shadows Over Loathing Archipelago plugin (BepInEx 5 + Harmony).
+//
+// Checks (read from the player's saved data, so nothing fires from menus or loading):
+//   10000 + i  discovered map place i      (player flag "map_<id>", set by the game's mapunlock)
+//   10200 + i  found important item i      (seen in the inventory, or added while connected)
+//   10900 + d  reached day d                (the game's "day" flag, set when you sleep)
+// Items: 20100 + i = game item i from slot_data "gifts" (MPlayer.AddItem); 20030/20031 = meat.
+// Goal: victory_goal = 3 or 5 -> reach that day; 7 -> the credits ("creditstime" flag).
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Net.WebSockets;
-using System.Reflection;
 using System.Text;
-using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using BepInEx;
@@ -13,122 +21,225 @@ using UnityEngine;
 
 namespace ShadowsOverLoathingArchipelago
 {
-    [BepInPlugin("com.sotrando.shadowsoverloathing.ap", "Shadows Over Loathing Archipelago", "1.0.0")]
+    [BepInPlugin("com.ioicaleb.shadowsoverloathing.ap", "Shadows Over Loathing Archipelago", "2.0.0")]
     public class Plugin : BaseUnityPlugin
     {
-        public static bool Connected = false;
-        public static HashSet<long> UnlockedIds = new HashSet<long>();
-        public static HashSet<long> CheckedLocations = new HashSet<long>();
-        public static ConcurrentQueue<string> Outgoing = new ConcurrentQueue<string>();
-        public static ConcurrentQueue<int> PendingMeat = new ConcurrentQueue<int>();
-        public static object PlayerSessionInstance = null;
-        public static MethodInfo AddMeatMethod = null;
-        public static int FlagCheckCounter = 0;
-        public static int ItemCheckCounter = 0;
+        const long PlaceBase = 10000, ItemBase = 10200, DayBase = 10900, GiftBase = 20100;
 
-        private void Awake()
+        static readonly object Lock = new object();
+        public static bool Connected;
+        static string _seed = "", _slot = "";
+        static readonly List<long> Received = new List<long>();
+        static readonly HashSet<long> ServerChecked = new HashSet<long>();
+        static readonly HashSet<long> SeedLocations = new HashSet<long>();
+        static List<string> _places = new List<string>(), _important = new List<string>(), _gifts = new List<string>();
+        static int _goal = 7;
+
+        static readonly HashSet<long> Sent = new HashSet<long>();
+        static readonly HashSet<string> FoundItems = new HashSet<string>();   // important items seen this seed (persisted)
+        static bool _goalSent, _granting;
+        public static readonly ConcurrentQueue<string> Outgoing = new ConcurrentQueue<string>();
+        public static string Status = "Disconnected (F1 to toggle)";
+        static float _nextScan;
+
+        void Awake()
         {
             var go = new GameObject("SolApOverlay");
             go.hideFlags = HideFlags.HideAndDontSave;
             DontDestroyOnLoad(go);
             go.AddComponent<ApOverlay>();
+            new Harmony("com.ioicaleb.shadowsoverloathing.ap").Patch(
+                AccessTools.Method(typeof(MPlayer), nameof(MPlayer.AddItem), new[] { typeof(MItem), typeof(int), typeof(TFN) }),
+                postfix: new HarmonyMethod(typeof(Plugin), nameof(AddItemPostfix)));
+            Logger.LogInfo("Shadows Over Loathing Archipelago loaded");
+        }
 
-            var harmony = new Harmony("com.sotrando.shadowsoverloathing.ap");
-            var gameAsm = Assembly.Load("Assembly-CSharp");
-            foreach (var t in gameAsm.GetTypes())
+        // Important items can be used up or taken away later, so also note them the moment they're added.
+        static void AddItemPostfix(MItem item)
+        {
+            if (_granting || item == null || !Connected) return;
+            lock (Lock) if (_important.Contains(item.id) && FoundItems.Add(item.id)) SaveFound();
+        }
+
+        static string FilePath(string kind) => Path.Combine(Paths.ConfigPath, $"ShadowsOverLoathingAP_{_seed}_{_slot}.{kind}.txt");
+
+        static void SaveFound()
+        {
+            try { File.WriteAllLines(FilePath("found"), FoundItems); } catch { }
+        }
+
+        static void LoadFound()
+        {
+            FoundItems.Clear();
+            try { if (File.Exists(FilePath("found"))) foreach (var l in File.ReadAllLines(FilePath("found"))) if (l.Length > 0) FoundItems.Add(l); } catch { }
+        }
+
+        public static void Tick()
+        {
+            if (Time.unscaledTime < _nextScan) return;
+            _nextScan = Time.unscaledTime + 1f;
+            if (!Connected) return;
+            var player = MPlayer.instance;
+            if (player == null || string.IsNullOrEmpty(player.location)) return;   // no game loaded yet
+            try
             {
-                var mFlag = t.GetMethod("AddFlags", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly);
-                if (mFlag != null)
-                    harmony.Patch(mFlag, postfix: new HarmonyMethod(typeof(Plugin), nameof(OnFlagAdded)));
+                GiveItems(player);
+                ScanChecks(player);
+            }
+            catch (Exception e) { Debug.LogError("[SoL AP] " + e); }
+        }
 
-                var mItem = t.GetMethod("AddItemInternal", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly);
-                if (mItem != null)
-                    harmony.Patch(mItem, postfix: new HarmonyMethod(typeof(Plugin), nameof(OnItemAdded)));
-
-                var mMeat = t.GetMethod("AddMeat", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly);
-                if (mMeat != null && mMeat.GetParameters().Length == 1)
+        // Items are given once: the count already given is kept per seed + slot in BepInEx/config.
+        static void GiveItems(MPlayer player)
+        {
+            List<long> items; List<string> gifts;
+            lock (Lock) { items = new List<long>(Received); gifts = new List<string>(_gifts); }
+            int done = 0;
+            try { if (File.Exists(FilePath("given"))) int.TryParse(File.ReadAllText(FilePath("given")).Trim(), out done); } catch { }
+            if (done >= items.Count) return;
+            _granting = true;
+            try
+            {
+                for (int i = done; i < items.Count; i++)
                 {
-                    AddMeatMethod = mMeat;
-                    harmony.Patch(mMeat, postfix: new HarmonyMethod(typeof(Plugin), nameof(CaptureSession)));
+                    long id = items[i];
+                    if (id == 20030) player.AddMeat(250);
+                    else if (id == 20031) player.AddMeat(1000);
+                    else if (id >= GiftBase && id - GiftBase < gifts.Count) player.AddItem(gifts[(int)(id - GiftBase)], 1, TFN.Nil);
                 }
             }
-            Logger.LogInfo("Shadows Over Loathing Archipelago plugin loaded!");
+            finally { _granting = false; }
+            try { File.WriteAllText(FilePath("given"), items.Count.ToString()); } catch { }
+            Status = $"Received {items.Count - done} item(s) from the multiworld.";
         }
 
-        public static void CaptureSession(object __instance) => PlayerSessionInstance = __instance;
-
-        public static void OnFlagAdded(object __instance)
+        static void ScanChecks(MPlayer player)
         {
-            PlayerSessionInstance = __instance;
-            if (!Connected) return;
-            long id = 10000 + (FlagCheckCounter++ % 70);
-            if (CheckedLocations.Add(id))
-                Outgoing.Enqueue("[{\"cmd\":\"LocationChecks\",\"locations\":[" + id + "]}]");
+            var found = new List<long>();
+            List<string> places, important;
+            lock (Lock) { places = new List<string>(_places); important = new List<string>(_important); }
+
+            for (int i = 0; i < places.Count; i++)
+                if (player.GetBool("map_" + places[i], defval: false, warnIfNotFound: false)) found.Add(PlaceBase + i);
+
+            var inventory = new HashSet<string>(player.items.Values.Select(it => it.id));
+            lock (Lock)
+            {
+                bool added = false;
+                foreach (string id in important) if (inventory.Contains(id) && FoundItems.Add(id)) added = true;
+                if (added) SaveFound();
+                for (int i = 0; i < important.Count; i++) if (FoundItems.Contains(important[i])) found.Add(ItemBase + i);
+            }
+
+            int day = MEvalContext.GetInt("day", 0, fWarnIfNotFound: false);
+            for (int d = 1; d <= Math.Min(day, 6); d++) found.Add(DayBase + d);
+
+            List<long> fresh;
+            lock (Lock) fresh = found.Where(l => SeedLocations.Contains(l) && !ServerChecked.Contains(l) && !Sent.Contains(l)).ToList();
+            if (fresh.Count > 0)
+            {
+                foreach (long l in fresh) Sent.Add(l);
+                Outgoing.Enqueue("[{\"cmd\":\"LocationChecks\",\"locations\":[" + string.Join(",", fresh) + "]}]");
+            }
+
+            int goal;
+            lock (Lock) goal = _goal;
+            bool credits = MEvalContext.GetInt("creditstime", 0, fWarnIfNotFound: false) > 0;
+            bool won = goal >= 7 ? credits : day >= goal;
+            if (won && !_goalSent)
+            {
+                _goalSent = true;
+                Outgoing.Enqueue("[{\"cmd\":\"StatusUpdate\",\"status\":30}]");
+                Status = "Goal complete!";
+            }
         }
 
-        public static void OnItemAdded(object __instance)
+        public static void HandlePacket(Dictionary<string, object> p)
         {
-            PlayerSessionInstance = __instance;
-            if (!Connected) return;
-            long id = 10200 + (ItemCheckCounter++ % 35);
-            if (CheckedLocations.Add(id))
-                Outgoing.Enqueue("[{\"cmd\":\"LocationChecks\",\"locations\":[" + id + "]}]");
+            string cmd = MiniJson.Text(MiniJson.Get(p, "cmd"));
+            lock (Lock)
+            {
+                if (cmd == "RoomInfo") _seed = MiniJson.Text(MiniJson.Get(p, "seed_name")) ?? "";
+                else if (cmd == "Connected")
+                {
+                    Connected = true;
+                    _goalSent = false;
+                    Sent.Clear(); ServerChecked.Clear(); SeedLocations.Clear(); Received.Clear();
+                    foreach (var l in MiniJson.Arr(MiniJson.Get(p, "checked_locations"))) { ServerChecked.Add(MiniJson.Long(l)); SeedLocations.Add(MiniJson.Long(l)); }
+                    foreach (var l in MiniJson.Arr(MiniJson.Get(p, "missing_locations"))) SeedLocations.Add(MiniJson.Long(l));
+                    var sd = MiniJson.Obj(MiniJson.Get(p, "slot_data"));
+                    _goal = (int)MiniJson.Long(MiniJson.Get(sd, "victory_goal"), 7);
+                    _places = MiniJson.Arr(MiniJson.Get(sd, "places")).Select(x => MiniJson.Text(x)).ToList();
+                    _important = MiniJson.Arr(MiniJson.Get(sd, "important")).Select(x => MiniJson.Text(x)).ToList();
+                    _gifts = MiniJson.Arr(MiniJson.Get(sd, "gifts")).Select(x => MiniJson.Text(x)).ToList();
+                    LoadFound();
+                }
+                else if (cmd == "ReceivedItems")
+                {
+                    int index = (int)MiniJson.Long(MiniJson.Get(p, "index"));
+                    if (index == 0) Received.Clear();
+                    if (index != Received.Count) { Outgoing.Enqueue("[{\"cmd\":\"Sync\"}]"); return; }
+                    foreach (var it in MiniJson.Arr(MiniJson.Get(p, "items"))) Received.Add(MiniJson.Long(MiniJson.Get(MiniJson.Obj(it), "item")));
+                }
+            }
+            if (cmd == "ConnectionRefused") Status = "Refused: " + string.Join(", ", MiniJson.Arr(MiniJson.Get(p, "errors")).Select(e => MiniJson.Text(e)));
         }
+
+        public static void SetSlot(string slot) { lock (Lock) _slot = slot; }
     }
 
     public class ApOverlay : MonoBehaviour
     {
-        private bool _showGui = true;
-        private string _url = "ws://localhost:38281";
-        private string _slot = "Loathing";
-        private string _pass = "";
-        private string _status = "Disconnected (F1 to toggle)";
+        bool _show = true;
+        string _url = "ws://localhost:38281", _slot = "", _pass = "";
+        ClientWebSocket _ws;
 
-        private void Update()
+        void Update()
         {
-            if (Input.GetKeyDown(KeyCode.F1)) _showGui = !_showGui;
-            if (Plugin.PlayerSessionInstance != null && Plugin.AddMeatMethod != null && Plugin.PendingMeat.TryDequeue(out int meat))
-            {
-                try { Plugin.AddMeatMethod.Invoke(Plugin.PlayerSessionInstance, new object[] { meat }); }
-                catch { }
-            }
+            if (Input.GetKeyDown(KeyCode.F1)) _show = !_show;
+            Plugin.Tick();
         }
 
-        private void OnGUI()
+        void OnGUI()
         {
-            if (!_showGui) return;
+            if (!_show) return;
             GUI.depth = -1000;
-            GUI.Box(new Rect(15, 15, 300, 175), "Shadows Over Loathing Archipelago (F1)");
-            GUI.Label(new Rect(25, 38, 280, 22), _status);
-            _url = GUI.TextField(new Rect(25, 62, 280, 24), _url);
-            _slot = GUI.TextField(new Rect(25, 90, 280, 24), _slot);
-            _pass = GUI.PasswordField(new Rect(25, 118, 280, 24), _pass, '*');
-            if (GUI.Button(new Rect(25, 148, 280, 28), Plugin.Connected ? "Reconnect" : "Connect"))
-                _ = ConnectLoopAsync(_url, _slot, _pass);
+            GUI.Box(new Rect(15, 15, 320, 200), "Shadows Over Loathing Archipelago (F1)");
+            GUI.Label(new Rect(25, 38, 300, 40), Plugin.Status);
+            _url = GUI.TextField(new Rect(25, 82, 300, 24), _url);
+            _slot = GUI.TextField(new Rect(25, 110, 300, 24), _slot);
+            _pass = GUI.PasswordField(new Rect(25, 138, 300, 24), _pass, '*');
+            if (GUI.Button(new Rect(25, 170, 300, 30), Plugin.Connected ? "Reconnect" : "Connect"))
+                _ = Connect(_url, _slot, _pass);
         }
 
-        private async Task ConnectLoopAsync(string url, string slot, string pass)
+        async Task Connect(string url, string slot, string pass)
         {
             try
             {
-                _status = "Connecting...";
+                if (string.IsNullOrWhiteSpace(slot)) { Plugin.Status = "Enter your slot name first."; return; }
+                Plugin.Status = "Connecting...";
+                Plugin.Connected = false;
+                try { _ws?.Abort(); } catch { }
                 if (!url.StartsWith("ws://") && !url.StartsWith("wss://")) url = "ws://" + url;
-                var ws = new ClientWebSocket();
+                var ws = _ws = new ClientWebSocket();
                 await ws.ConnectAsync(new Uri(url), CancellationToken.None);
-                string connectPkt = "[{\"cmd\":\"Connect\",\"password\":\"" + pass + "\",\"game\":\"Shadows Over Loathing\",\"name\":\"" + slot + "\",\"uuid\":\"sol-ap\",\"version\":{\"major\":0,\"minor\":5,\"build\":0,\"class\":\"Version\"},\"items_handling\":7,\"tags\":[\"AP\"]}]";
-                await ws.SendAsync(new ArraySegment<byte>(Encoding.UTF8.GetBytes(connectPkt)), WebSocketMessageType.Text, true, CancellationToken.None);
+                Plugin.SetSlot(slot);
+                string connect = "[{\"cmd\":\"Connect\",\"password\":" + MiniJson.Quote(pass) + ",\"game\":\"Shadows Over Loathing\",\"name\":"
+                    + MiniJson.Quote(slot) + ",\"uuid\":" + MiniJson.Quote("sol-ap-" + slot)
+                    + ",\"items_handling\":7,\"tags\":[\"AP\"],\"version\":{\"major\":0,\"minor\":6,\"build\":0,\"class\":\"Version\"}}]";
+                await Send(ws, connect);
 
                 _ = Task.Run(async () =>
                 {
                     while (ws.State == WebSocketState.Open)
                     {
-                        while (Plugin.Outgoing.TryDequeue(out var msg))
-                            await ws.SendAsync(new ArraySegment<byte>(Encoding.UTF8.GetBytes(msg)), WebSocketMessageType.Text, true, CancellationToken.None);
+                        while (Plugin.Outgoing.TryDequeue(out var msg)) await Send(ws, msg);
                         await Task.Delay(100);
                     }
                 });
 
-                var buf = new byte[8192];
+                var buf = new byte[1 << 16];
                 while (ws.State == WebSocketState.Open)
                 {
                     var sb = new StringBuilder();
@@ -138,19 +249,17 @@ namespace ShadowsOverLoathingArchipelago
                         res = await ws.ReceiveAsync(new ArraySegment<byte>(buf), CancellationToken.None);
                         sb.Append(Encoding.UTF8.GetString(buf, 0, res.Count));
                     } while (!res.EndOfMessage);
-                    string raw = sb.ToString();
-                    if (raw.Contains("\"Connected\"")) { Plugin.Connected = true; _status = "Connected as " + slot + "!"; }
-                    if (raw.Contains("\"ReceivedItems\""))
-                        foreach (Match m in Regex.Matches(raw, "\"item\"\\s*:\\s*(\\d+)"))
-                            if (long.TryParse(m.Groups[1].Value, out long itemId))
-                            {
-                                Plugin.UnlockedIds.Add(itemId);
-                                if (itemId == 20030) Plugin.PendingMeat.Enqueue(250);
-                                else if (itemId == 20031) Plugin.PendingMeat.Enqueue(1000);
-                            }
+                    if (res.MessageType == WebSocketMessageType.Close) break;
+                    foreach (var p in MiniJson.Arr(MiniJson.Parse(sb.ToString())).OfType<Dictionary<string, object>>()) Plugin.HandlePacket(p);
+                    if (Plugin.Connected && Plugin.Status.StartsWith("Connecting")) Plugin.Status = "Connected as " + slot + ". Load your game.";
                 }
+                Plugin.Connected = false;
+                Plugin.Status = "Disconnected";
             }
-            catch (Exception ex) { Plugin.Connected = false; _status = "Err: " + ex.Message; }
+            catch (Exception ex) { Plugin.Connected = false; Plugin.Status = "Error: " + ex.Message; }
         }
+
+        static Task Send(ClientWebSocket ws, string msg) =>
+            ws.SendAsync(new ArraySegment<byte>(Encoding.UTF8.GetBytes(msg)), WebSocketMessageType.Text, true, CancellationToken.None);
     }
 }

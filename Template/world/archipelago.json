@@ -1,0 +1,8 @@
+{
+  "game": "__GAME__",
+  "minimum_ap_version": "0.6.3",
+  "world_version": "0.1.0",
+  "authors": ["__AUTHOR__"],
+  "compatible_version": 7,
+  "version": 7
+}

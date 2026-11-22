@@ -1,129 +1,267 @@
+// Graveyard Keeper Archipelago plugin (BepInEx 5 + Harmony).
+//
+// Checks: a tech in GameSave.unlocked_techs (location 10000 + its index in slot_data "tech_ids"), and a cleared
+//         dungeon floor (location 11000 + floor). Both are read from the live save, so a check can only come from
+//         something you really have: loading a game never floods the server.
+// Items:  "Tech Branch: X" (20001-20008) unlocks buying techs in that branch (GameSave.CanBuyTech is patched);
+//         tech points (20021-20023) and money (20030-20032) are paid once per seed and slot.
+// Goal:   Scholar = own tech_count_goal techs that are checks; Dungeon Delver = clear floor 15.
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Net.WebSockets;
 using System.Reflection;
 using System.Text;
-using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using BepInEx;
 using HarmonyLib;
+using Newtonsoft.Json.Linq;
+using DungeonGenerator;
 using UnityEngine;
 
 namespace GraveyardKeeperArchipelago
 {
-    [BepInPlugin("com.sotrando.graveyardkeeper.ap", "Graveyard Keeper Archipelago", "1.0.0")]
+    [BepInPlugin("com.ioicaleb.graveyardkeeper.ap", "Graveyard Keeper Archipelago", "2.0.0")]
     public class Plugin : BaseUnityPlugin
     {
-        public static bool Connected = false;
-        public static HashSet<long> UnlockedIds = new HashSet<long>();
-        public static HashSet<long> CheckedLocations = new HashSet<long>();
-        public static ConcurrentQueue<string> Outgoing = new ConcurrentQueue<string>();
-        public static ConcurrentQueue<float> PendingMoney = new ConcurrentQueue<float>();
-        public static MethodInfo AddMoneyMethod = null;
-        public static int TechCounter = 0;
-        public static int QuestCounter = 0;
+        const long TechBase = 10000, DungeonBase = 11000, BranchItemBase = 20000;
+        const int DungeonFloors = 15;
 
-        private void Awake()
+        // ---- multiworld state (written by the socket thread, read on the main thread under Lock) ----
+        static readonly object Lock = new object();
+        public static bool Connected;
+        static string _seed = "", _slot = "";
+        static readonly List<long> Received = new List<long>();
+        static readonly HashSet<long> ServerChecked = new HashSet<long>();
+        static readonly HashSet<long> SeedLocations = new HashSet<long>();
+        static List<string> _techIds = new List<string>();
+        static List<int> _techBranches = new List<int>();
+        static readonly HashSet<int> StartBranches = new HashSet<int>();
+        static int _goal, _techGoal = 60;
+
+        // derived on the main thread
+        public static readonly HashSet<int> OpenBranches = new HashSet<int>();
+        static readonly Dictionary<string, int> BranchOfTech = new Dictionary<string, int>();
+        static readonly HashSet<long> Sent = new HashSet<long>();
+        static bool _goalSent;
+        public static readonly ConcurrentQueue<string> Outgoing = new ConcurrentQueue<string>();
+        public static string Status = "Disconnected (F1 to toggle)";
+
+        static readonly FieldInfo SavedDungeonsField = AccessTools.Field(typeof(SavedDungeonsList), "_saved_dungeons");
+        static float _nextScan;
+
+        void Awake()
         {
             var go = new GameObject("GkApOverlay");
             go.hideFlags = HideFlags.HideAndDontSave;
             DontDestroyOnLoad(go);
             go.AddComponent<ApOverlay>();
+            new Harmony("com.ioicaleb.graveyardkeeper.ap").Patch(
+                AccessTools.Method(typeof(GameSave), nameof(GameSave.CanBuyTech)),
+                postfix: new HarmonyMethod(typeof(Plugin), nameof(CanBuyTechPostfix)));
+            Logger.LogInfo("Graveyard Keeper Archipelago loaded");
+        }
 
-            var harmony = new Harmony("com.sotrando.graveyardkeeper.ap");
-            var asm = Assembly.Load("Assembly-CSharp");
-            foreach (var t in asm.GetTypes())
+        // Tech branches you haven't received can't be bought (only while connected, so an offline game plays normally).
+        static void CanBuyTechPostfix(string tech_id, ref bool __result)
+        {
+            if (!__result || !Connected) return;
+            if (BranchOfTech.TryGetValue(tech_id, out int branch) && !OpenBranches.Contains(branch)) __result = false;
+        }
+
+        // called once a frame by the overlay (a DontDestroyOnLoad object, so it survives scene changes)
+        public static void Tick()
+        {
+            if (Time.unscaledTime < _nextScan) return;
+            _nextScan = Time.unscaledTime + 1f;
+            if (!Connected) return;
+            RebuildFromServer();
+            var game = MainGame.me;
+            if (!MainGame.game_started || game == null || game.save == null || game.player == null) return;
+            try
             {
-                var mTech = t.GetMethod("Flow_UnlockTech", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly);
-                if (mTech != null) harmony.Patch(mTech, postfix: new HarmonyMethod(typeof(Plugin), nameof(OnTechUnlocked)));
-
-                var mQuest = t.GetMethod("CheckQuestProgress", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly);
-                if (mQuest != null) harmony.Patch(mQuest, postfix: new HarmonyMethod(typeof(Plugin), nameof(OnQuestChecked)));
-
-                var mMoney = t.GetMethod("Flow_AddMoney", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly);
-                if (mMoney != null && mMoney.GetParameters().Length >= 1) AddMoneyMethod = mMoney;
+                ApplyOneShotItems(game);
+                ScanChecks(game.save);
             }
-            Logger.LogInfo("Graveyard Keeper Archipelago loaded!");
+            catch (Exception e) { Debug.LogError("[GK AP] " + e); }
         }
 
-        public static void OnTechUnlocked()
+        static void RebuildFromServer()
         {
-            if (!Connected) return;
-            long id = 10000 + (TechCounter++ % 60);
-            if (CheckedLocations.Add(id))
-                Outgoing.Enqueue("[{\"cmd\":\"LocationChecks\",\"locations\":[" + id + "]}]");
+            lock (Lock)
+            {
+                BranchOfTech.Clear();
+                for (int i = 0; i < _techIds.Count && i < _techBranches.Count; i++) BranchOfTech[_techIds[i]] = _techBranches[i];
+                OpenBranches.Clear();
+                foreach (int b in StartBranches) OpenBranches.Add(b);
+                foreach (long id in Received)
+                    if (id > BranchItemBase && id <= BranchItemBase + 8) OpenBranches.Add((int)(id - BranchItemBase));
+            }
         }
 
-        public static void OnQuestChecked()
+        // Points and money: paid once. The count already paid is kept per seed + slot in BepInEx/config.
+        static string StatePath => Path.Combine(Paths.ConfigPath, $"GraveyardKeeperAP_{_seed}_{_slot}.txt");
+
+        static void ApplyOneShotItems(MainGame game)
         {
-            if (!Connected) return;
-            long id = 10100 + (QuestCounter++ % 45);
-            if (CheckedLocations.Add(id))
-                Outgoing.Enqueue("[{\"cmd\":\"LocationChecks\",\"locations\":[" + id + "]}]");
+            List<long> items;
+            lock (Lock) items = new List<long>(Received);
+            int done = 0;
+            try { if (File.Exists(StatePath)) int.TryParse(File.ReadAllText(StatePath).Trim(), out done); } catch { }
+            if (done >= items.Count) return;
+            for (int i = done; i < items.Count; i++)
+            {
+                switch (items[i])
+                {
+                    case 20021: game.player.AddToParams("r", 10f); break;
+                    case 20022: game.player.AddToParams("g", 10f); break;
+                    case 20023: game.player.AddToParams("b", 10f); break;
+                    case 20030: game.player.AddToParams("money", 1500f); break;   // 15 silver (money is in copper)
+                    case 20031: game.player.AddToParams("money", 50f); break;
+                    case 20032: game.player.AddToParams("money", 10000f); break;  // 1 gold
+                }
+            }
+            try { File.WriteAllText(StatePath, items.Count.ToString()); } catch { }
         }
+
+        static void ScanChecks(GameSave save)
+        {
+            var found = new List<long>();
+            List<string> techIds;
+            lock (Lock) techIds = new List<string>(_techIds);
+            int owned = 0;
+            for (int i = 0; i < techIds.Count; i++)
+            {
+                if (!save.unlocked_techs.Contains(techIds[i])) continue;
+                long loc = TechBase + i;
+                bool inSeed;
+                lock (Lock) inSeed = SeedLocations.Contains(loc);
+                if (!inSeed) continue;
+                owned++;
+                found.Add(loc);
+            }
+            // dungeon floors: read the saved list directly (GetSavedDungeon would create missing floors)
+            var floors = SavedDungeonsField?.GetValue(save.dungeons) as System.Collections.IList;
+            int cleared = 0;
+            if (floors != null)
+                for (int n = 1; n <= Math.Min(DungeonFloors, floors.Count); n++)
+                    if (floors[n - 1] is SavedDungeon d && d.is_completed) { found.Add(DungeonBase + n); cleared = Math.Max(cleared, n); }
+
+            var fresh = found.Where(l => !Sent.Contains(l)).ToList();
+            lock (Lock) fresh = fresh.Where(l => !ServerChecked.Contains(l)).ToList();
+            if (fresh.Count > 0)
+            {
+                foreach (long l in fresh) Sent.Add(l);
+                Outgoing.Enqueue("[{\"cmd\":\"LocationChecks\",\"locations\":[" + string.Join(",", fresh) + "]}]");
+            }
+
+            int goal, techGoal;
+            lock (Lock) { goal = _goal; techGoal = _techGoal; }
+            bool won = goal == 1 ? cleared >= DungeonFloors : owned >= techGoal;
+            Status = (goal == 1 ? $"Goal: dungeon floor {cleared}/{DungeonFloors}" : $"Goal: {owned}/{techGoal} techs")
+                     + $" | branches open: {string.Join(", ", OpenBranches.OrderBy(b => b))}";
+            if (won && !_goalSent)
+            {
+                _goalSent = true;
+                Outgoing.Enqueue("[{\"cmd\":\"StatusUpdate\",\"status\":30}]");
+            }
+        }
+
+        // ---- packets from the server (socket thread) ----
+        public static void HandlePacket(JObject p)
+        {
+            string cmd = (string)p["cmd"];
+            lock (Lock)
+            {
+                if (cmd == "RoomInfo") _seed = (string)p["seed_name"] ?? "";
+                else if (cmd == "Connected")
+                {
+                    Connected = true;
+                    _goalSent = false;
+                    Sent.Clear();
+                    ServerChecked.Clear(); SeedLocations.Clear(); Received.Clear();
+                    foreach (var l in p["checked_locations"] ?? new JArray()) { ServerChecked.Add((long)l); SeedLocations.Add((long)l); }
+                    foreach (var l in p["missing_locations"] ?? new JArray()) SeedLocations.Add((long)l);
+                    var sd = p["slot_data"] as JObject ?? new JObject();
+                    _goal = (int?)sd["goal"] ?? 0;
+                    _techGoal = (int?)sd["tech_count_goal"] ?? 60;
+                    _techIds = sd["tech_ids"]?.Select(x => (string)x).ToList() ?? new List<string>();
+                    _techBranches = sd["tech_branches"]?.Select(x => (int)x).ToList() ?? new List<int>();
+                    StartBranches.Clear();
+                    foreach (var b in sd["start_branches"] ?? new JArray()) StartBranches.Add((int)b);
+                }
+                else if (cmd == "ReceivedItems")
+                {
+                    int index = (int?)p["index"] ?? 0;
+                    if (index == 0) Received.Clear();
+                    if (index != Received.Count) { Outgoing.Enqueue("[{\"cmd\":\"Sync\"}]"); return; }
+                    foreach (var it in p["items"] ?? new JArray()) Received.Add((long)it["item"]);
+                }
+            }
+            if (cmd == "ConnectionRefused") Status = "Refused: " + string.Join(", ", (p["errors"] ?? new JArray()).Select(e => (string)e));
+        }
+
+        public static void SetSlot(string slot) { lock (Lock) _slot = slot; }
     }
 
     public class ApOverlay : MonoBehaviour
     {
-        private bool _showGui = true;
-        private string _url = "ws://localhost:38281";
-        private string _slot = "Keeper";
-        private string _pass = "";
-        private string _status = "Disconnected (F1 to toggle)";
+        bool _show = true;
+        string _url = "ws://localhost:38281", _slot = "", _pass = "";
+        ClientWebSocket _ws;
 
-        private void Update()
+        void Update()
         {
-            if (Input.GetKeyDown(KeyCode.F1)) _showGui = !_showGui;
-            if (Plugin.AddMoneyMethod != null && Plugin.PendingMoney.TryDequeue(out float coins))
-            {
-                try
-                {
-                    var ps = Plugin.AddMoneyMethod.GetParameters();
-                    var args = new object[ps.Length];
-                    args[0] = coins;
-                    Plugin.AddMoneyMethod.Invoke(null, args);
-                }
-                catch { }
-            }
+            if (Input.GetKeyDown(KeyCode.F1)) _show = !_show;
+            Plugin.Tick();
         }
 
-        private void OnGUI()
+        void OnGUI()
         {
-            if (!_showGui) return;
+            if (!_show) return;
             GUI.depth = -1000;
-            GUI.Box(new Rect(15, 15, 300, 175), "Graveyard Keeper Archipelago (F1)");
-            GUI.Label(new Rect(25, 38, 280, 22), _status);
-            _url = GUI.TextField(new Rect(25, 62, 280, 24), _url);
-            _slot = GUI.TextField(new Rect(25, 90, 280, 24), _slot);
-            _pass = GUI.PasswordField(new Rect(25, 118, 280, 24), _pass, '*');
-            if (GUI.Button(new Rect(25, 148, 280, 28), Plugin.Connected ? "Reconnect" : "Connect"))
-                _ = ConnectLoopAsync(_url, _slot, _pass);
+            GUI.Box(new Rect(15, 15, 320, 200), "Graveyard Keeper Archipelago (F1)");
+            GUI.Label(new Rect(25, 38, 300, 40), Plugin.Status);
+            _url = GUI.TextField(new Rect(25, 82, 300, 24), _url);
+            _slot = GUI.TextField(new Rect(25, 110, 300, 24), _slot);
+            _pass = GUI.PasswordField(new Rect(25, 138, 300, 24), _pass, '*');
+            if (GUI.Button(new Rect(25, 170, 300, 30), Plugin.Connected ? "Reconnect" : "Connect"))
+                _ = Connect(_url, _slot, _pass);
         }
 
-        private async Task ConnectLoopAsync(string url, string slot, string pass)
+        async Task Connect(string url, string slot, string pass)
         {
             try
             {
-                _status = "Connecting...";
+                if (string.IsNullOrWhiteSpace(slot)) { Plugin.Status = "Enter your slot name first."; return; }
+                Plugin.Status = "Connecting...";
+                Plugin.Connected = false;
+                try { _ws?.Abort(); } catch { }
                 if (!url.StartsWith("ws://") && !url.StartsWith("wss://")) url = "ws://" + url;
-                var ws = new ClientWebSocket();
+                var ws = _ws = new ClientWebSocket();
                 await ws.ConnectAsync(new Uri(url), CancellationToken.None);
-                string pkt = "[{\"cmd\":\"Connect\",\"password\":\"" + pass + "\",\"game\":\"Graveyard Keeper\",\"name\":\"" + slot + "\",\"uuid\":\"gk-ap\",\"version\":{\"major\":0,\"minor\":5,\"build\":0,\"class\":\"Version\"},\"items_handling\":7,\"tags\":[\"AP\"]}]";
-                await ws.SendAsync(new ArraySegment<byte>(Encoding.UTF8.GetBytes(pkt)), WebSocketMessageType.Text, true, CancellationToken.None);
+                Plugin.SetSlot(slot);
+                var connect = new JObject
+                {
+                    ["cmd"] = "Connect", ["password"] = pass, ["game"] = "Graveyard Keeper", ["name"] = slot,
+                    ["uuid"] = "gk-ap-" + slot, ["items_handling"] = 7, ["tags"] = new JArray("AP"),
+                    ["version"] = new JObject { ["major"] = 0, ["minor"] = 6, ["build"] = 0, ["class"] = "Version" },
+                };
+                await Send(ws, new JArray(connect).ToString(Newtonsoft.Json.Formatting.None));
 
                 _ = Task.Run(async () =>
                 {
                     while (ws.State == WebSocketState.Open)
                     {
-                        while (Plugin.Outgoing.TryDequeue(out var msg))
-                            await ws.SendAsync(new ArraySegment<byte>(Encoding.UTF8.GetBytes(msg)), WebSocketMessageType.Text, true, CancellationToken.None);
+                        while (Plugin.Outgoing.TryDequeue(out var msg)) await Send(ws, msg);
                         await Task.Delay(100);
                     }
                 });
 
-                var buf = new byte[8192];
+                var buf = new byte[1 << 16];
                 while (ws.State == WebSocketState.Open)
                 {
                     var sb = new StringBuilder();
@@ -133,19 +271,17 @@ namespace GraveyardKeeperArchipelago
                         res = await ws.ReceiveAsync(new ArraySegment<byte>(buf), CancellationToken.None);
                         sb.Append(Encoding.UTF8.GetString(buf, 0, res.Count));
                     } while (!res.EndOfMessage);
-                    string raw = sb.ToString();
-                    if (raw.Contains("\"Connected\"")) { Plugin.Connected = true; _status = "Connected as " + slot + "!"; }
-                    if (raw.Contains("\"ReceivedItems\""))
-                        foreach (Match m in Regex.Matches(raw, "\"item\"\\s*:\\s*(\\d+)"))
-                            if (long.TryParse(m.Groups[1].Value, out long itemId))
-                            {
-                                Plugin.UnlockedIds.Add(itemId);
-                                if (itemId == 20030) Plugin.PendingMoney.Enqueue(1500f);
-                                else if (itemId == 20032) Plugin.PendingMoney.Enqueue(10000f);
-                            }
+                    if (res.MessageType == WebSocketMessageType.Close) break;
+                    foreach (var p in JArray.Parse(sb.ToString()).OfType<JObject>()) Plugin.HandlePacket(p);
+                    if (Plugin.Connected && Plugin.Status.StartsWith("Connecting")) Plugin.Status = "Connected as " + slot + ". Load your save.";
                 }
+                Plugin.Connected = false;
+                Plugin.Status = "Disconnected";
             }
-            catch (Exception ex) { Plugin.Connected = false; _status = "Err: " + ex.Message; }
+            catch (Exception ex) { Plugin.Connected = false; Plugin.Status = "Error: " + ex.Message; }
         }
+
+        static Task Send(ClientWebSocket ws, string msg) =>
+            ws.SendAsync(new ArraySegment<byte>(Encoding.UTF8.GetBytes(msg)), WebSocketMessageType.Text, true, CancellationToken.None);
     }
 }
