@@ -89,14 +89,31 @@ namespace ShadowsOverLoathingArchipelago
             catch (Exception e) { Debug.LogError("[SoL AP] " + e); }
         }
 
-        // Items are given once: the count already given is kept per seed + slot in BepInEx/config.
+        // Items are given once. The count already given is stored ON THE CHARACTER, because starting a new game wipes the
+        // character when it's created: anything delivered before that has to be delivered again.
+        static string GivenFlag => $"ap_given_{_seed}_{_slot}";
+
+        static int GivenCount(MPlayer player, List<string> places)
+        {
+            int stored = player.GetInt(GivenFlag, -1, false);
+            if (stored >= 0) return stored;
+            // A save from before the count moved here: trust the old file, but only for a character who has really played.
+            if (!places.Any(p => player.GetBool("map_" + p, defval: false, warnIfNotFound: false))) return 0;
+            int legacy = 0;
+            try { if (File.Exists(FilePath("given"))) int.TryParse(File.ReadAllText(FilePath("given")).Trim(), out legacy); } catch { }
+            return legacy;
+        }
+
         static void GiveItems(MPlayer player)
         {
-            List<long> items; List<string> gifts;
-            lock (Lock) { items = new List<long>(Received); gifts = new List<string>(_gifts); }
-            int done = 0;
-            try { if (File.Exists(FilePath("given"))) int.TryParse(File.ReadAllText(FilePath("given")).Trim(), out done); } catch { }
-            if (done >= items.Count) return;
+            List<long> items; List<string> gifts, places;
+            lock (Lock) { items = new List<long>(Received); gifts = new List<string>(_gifts); places = new List<string>(_places); }
+            int done = GivenCount(player, places);
+            if (done >= items.Count)
+            {
+                if (player.GetInt(GivenFlag, -1, false) < 0) player.SetInt(GivenFlag, done);
+                return;
+            }
             _granting = true;
             try
             {
@@ -109,7 +126,7 @@ namespace ShadowsOverLoathingArchipelago
                 }
             }
             finally { _granting = false; }
-            try { File.WriteAllText(FilePath("given"), items.Count.ToString()); } catch { }
+            player.SetInt(GivenFlag, items.Count);
             Status = $"Received {items.Count - done} item(s) from the multiworld.";
         }
 

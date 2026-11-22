@@ -1,5 +1,6 @@
 """Items: real Shadows Over Loathing gear and consumables (from sol_data.json, extracted from the game's data),
 plus meat. The plugin gives them with the game's own MPlayer.AddItem."""
+import re
 import json
 import pkgutil
 from typing import Dict
@@ -9,6 +10,15 @@ from BaseClasses import Item
 DATA = json.loads(pkgutil.get_data(__name__, "sol_data.json").decode("utf-8"))
 
 _SMALL = {"a", "an", "and", "as", "at", "but", "by", "for", "from", "in", "into", "of", "on", "or", "the", "to", "with"}
+
+
+def clean_name(name: str) -> str:
+    """Some names are game templates: "[name] the mosquito", "[name] the [bird] (familiar_shadowbird)", "<i>Flora</i>"."""
+    name = re.sub(r"</?i>", "", name)
+    if name.startswith("[name] the "):
+        kind = "shadow bird" if "familiar_shadowbird" in name else "bird" if "[bird]" in name else name[len("[name] the "):]
+        return f"your {kind} familiar"
+    return name
 
 
 def title_case(name: str) -> str:
@@ -27,7 +37,7 @@ def title_case(name: str) -> str:
 # display names only: the plugin works from the game's own ids, so this changes nothing in game
 for _group in ("important", "gifts"):
     for _entry in DATA[_group]:
-        _entry["name"] = title_case(_entry["name"])
+        _entry["name"] = title_case(clean_name(_entry["name"]))
 
 
 class ShadowsOverLoathingItem(Item):
