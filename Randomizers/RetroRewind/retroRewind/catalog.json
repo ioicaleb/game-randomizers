@@ -1,0 +1,486 @@
+{
+ "products": {
+  "Shelf_Movie_4Row_01_C": {
+   "name": "Thin Shelf Movies 4 Rows",
+   "price_pennies": 7500,
+   "level": 0
+  },
+  "Shelf_Movie_5Row_01_C": {
+   "name": "Thin Shelf Movies 5 Rows",
+   "price_pennies": 10000,
+   "level": 1
+  },
+  "Shelf_Movie_6Row_01_C": {
+   "name": "Thin Shelf Movies 6 Rows",
+   "price_pennies": 15000,
+   "level": 1
+  },
+  "Shelf_Movie_4Row_02_C": {
+   "name": "Standard Shelf Movies 4 Rows",
+   "price_pennies": 12500,
+   "level": 1
+  },
+  "Shelf_Movie_5Row_02_C": {
+   "name": "Standard Shelf Movies 5 Rows",
+   "price_pennies": 17500,
+   "level": 1
+  },
+  "Shelf_Movie_6Row_02_C": {
+   "name": "Standard Shelf Movies 6 Rows",
+   "price_pennies": 21000,
+   "level": 1
+  },
+  "Shelf_NewMovie_4Row_02_C": {
+   "name": "New Releases Shelf Movies 4 Rows",
+   "price_pennies": 14000,
+   "level": 1
+  },
+  "Shelf_NewMovie_5Row_02_C": {
+   "name": "New Releases Shelf Movies 5 Rows",
+   "price_pennies": 19000,
+   "level": 1
+  },
+  "Shelf_NewMovie_6Row_02_C": {
+   "name": "New Releases Shelf Movies 6 Rows",
+   "price_pennies": 22500,
+   "level": 1
+  },
+  "Shelf_Movie_Hi-Density_4Row_02_C": {
+   "name": "Dense Shelf Movies 4 Rows",
+   "price_pennies": 15000,
+   "level": 5
+  },
+  "Shelf_Movie_Hi-Density_5Row_02_C": {
+   "name": "Dense Shelf Movies 5 Rows",
+   "price_pennies": 18000,
+   "level": 5
+  },
+  "Shelf_Movie_Hi-Density_6Row_02_C": {
+   "name": "Dense Shelf Movies 6 Rows",
+   "price_pennies": 22000,
+   "level": 5
+  },
+  "Shelf_Game_5Row_01_C": {
+   "name": "Thin Shelf Games 5 Rows",
+   "price_pennies": 8000,
+   "level": 9
+  },
+  "Shelf_Game_6Row_01_C": {
+   "name": "Thin Shelf Games 6 Rows",
+   "price_pennies": 11000,
+   "level": 9
+  },
+  "Shelf_Game_7Row_01_C": {
+   "name": "Thin Shelf Games 7 Rows",
+   "price_pennies": 16000,
+   "level": 9
+  },
+  "Shelf_Game_5Row_02_C": {
+   "name": "Standard Shelf Games 5 Rows",
+   "price_pennies": 13000,
+   "level": 9
+  },
+  "Shelf_Game_6Row_02_C": {
+   "name": "Standard Shelf Games 6 Rows",
+   "price_pennies": 18000,
+   "level": 9
+  },
+  "Shelf_Game_7Row_02_C": {
+   "name": "Standard Shelf Games 7 Rows",
+   "price_pennies": 22000,
+   "level": 9
+  },
+  "Shelf_New-Game_5Row_02_C": {
+   "name": "New Releases Shelf Games 5 Rows",
+   "price_pennies": 15000,
+   "level": 9
+  },
+  "Shelf_New-Game_6Row_02_C": {
+   "name": "New Releases Shelf Games 6 Rows",
+   "price_pennies": 20000,
+   "level": 9
+  },
+  "Shelf_New-Game_7Row_02_C": {
+   "name": "New Releases Shelf Games 7 Rows",
+   "price_pennies": 23000,
+   "level": 9
+  },
+  "PosterFrame_C": {
+   "name": "Movie Poster",
+   "price_pennies": 3500,
+   "level": 1
+  },
+  "PosterFrame_Small_C": {
+   "name": "Small Movie Poster",
+   "price_pennies": 2000,
+   "level": 1
+  },
+  "PosterFrame_Standing_C": {
+   "name": "Standing Movie Poster",
+   "price_pennies": 8000,
+   "level": 1
+  },
+  "TextSign_C": {
+   "name": "Customizable Sign",
+   "price_pennies": 8000,
+   "level": 3
+  },
+  "Deco_DoorMat_BASE_C": {
+   "name": "Door Mat",
+   "price_pennies": 1500,
+   "level": 3
+  },
+  "Deco_SCIFI_UFO_C": {
+   "name": "UFO",
+   "price_pennies": 4000,
+   "level": 3
+  },
+  "Deco_Halloween_Jack_C": {
+   "name": "Jack O'Lantern",
+   "price_pennies": 3000,
+   "level": 5
+  },
+  "Deco_Horror_Coffin_A_C": {
+   "name": "Coffin",
+   "price_pennies": 5000,
+   "level": 5
+  },
+  "Shelf_Movie-Display_4Row_01_C": {
+   "name": "Display Case - 4 Rows",
+   "price_pennies": 6500,
+   "level": 6
+  },
+  "Shelf_Movie-Display_5Row_01_C": {
+   "name": "Display Case - 5 Rows",
+   "price_pennies": 9000,
+   "level": 6
+  },
+  "Shelf_Movie-Display_6Row_01_C": {
+   "name": "Display Case - 6 Rows",
+   "price_pennies": 12500,
+   "level": 6
+  },
+  "Shelf_Movie-Display_WallMounted_01_C": {
+   "name": "Display Case - Wall Mounted",
+   "price_pennies": 3000,
+   "level": 6
+  },
+  "SignNeon_Big_C": {
+   "name": "Neon Sign",
+   "price_pennies": 15000,
+   "level": 6
+  },
+  "SignNeon_Small_C": {
+   "name": "Small Neon Sign",
+   "price_pennies": 5000,
+   "level": 6
+  },
+  "Deco_Balloon_Color_C": {
+   "name": "Balloon",
+   "price_pennies": 2000,
+   "level": 6
+  },
+  "Deco_Balloon_Heart_C": {
+   "name": "Balloon",
+   "price_pennies": 2000,
+   "level": 6
+  },
+  "Deco_Balloon_Smiley_C": {
+   "name": "Balloon",
+   "price_pennies": 2000,
+   "level": 6
+  },
+  "CeillingSign_C": {
+   "name": "Ceiling Sign",
+   "price_pennies": 4000,
+   "level": 7
+  },
+  "Couch_C": {
+   "name": "Chair",
+   "price_pennies": 12000,
+   "level": 7
+  },
+  "Deco_3DWallArt_A_01_C": {
+   "name": "3D Wall Art",
+   "price_pennies": 2500,
+   "level": 8
+  },
+  "Deco_3DWallArt_B_01_C": {
+   "name": "3D Wall Art",
+   "price_pennies": 2500,
+   "level": 8
+  },
+  "Deco_3DWallArt_C_01_C": {
+   "name": "3D Wall Art",
+   "price_pennies": 2500,
+   "level": 8
+  },
+  "Deco_xMas_Gifts_C": {
+   "name": "Gifts",
+   "price_pennies": 2500,
+   "level": 9
+  },
+  "Deco_xMas_NutCracker_C": {
+   "name": "Nutcracker",
+   "price_pennies": 5000,
+   "level": 9
+  },
+  "Deco_ControlerFrame_Tenko_C": {
+   "name": "Controler Frame",
+   "price_pennies": 5000,
+   "level": 9
+  },
+  "Shelf_Game-Shelf_Display_01_C": {
+   "name": "Display Unit Video Games",
+   "price_pennies": 20000,
+   "level": 9
+  },
+  "PosterFrame-VG_Base_C": {
+   "name": "Video Game Poster",
+   "price_pennies": 4000,
+   "level": 9
+  },
+  "Shelf_Movie-Shelf_MovieDisplay_Cabinet_01_C": {
+   "name": "Display Cabinet",
+   "price_pennies": 20000,
+   "level": 10
+  },
+  "Shelf_Movie-Shelf_MovieDisplay_Unit_01_C": {
+   "name": "Display Unit",
+   "price_pennies": 25000,
+   "level": 10
+  },
+  "Deco_Medieval_Armor_A_01_C": {
+   "name": "Armor",
+   "price_pennies": 7500,
+   "level": 11
+  },
+  "Deco_Medieval_Flag_A_01_C": {
+   "name": "Banner",
+   "price_pennies": 2000,
+   "level": 11
+  },
+  "Deco_Medieval_SwordShield_C": {
+   "name": "Sword & Shield",
+   "price_pennies": 3000,
+   "level": 11
+  },
+  "Deco_CeilingFan_Colors_C": {
+   "name": "Color Ceiling Fan",
+   "price_pennies": 11000,
+   "level": 13
+  },
+  "Deco_CeilingFan_Neon_C": {
+   "name": "Neon Ceiling Fan",
+   "price_pennies": 13500,
+   "level": 13
+  },
+  "Deco_CeilingFan_Wood_C": {
+   "name": "Wood Ceiling Fan",
+   "price_pennies": 12000,
+   "level": 13
+  },
+  "Deco_CeilingFan_Rocket_C": {
+   "name": "Rocket Ceiling Fan",
+   "price_pennies": 14000,
+   "level": 13
+  },
+  "Deco_Rocket_C": {
+   "name": "Rocket",
+   "price_pennies": 9000,
+   "level": 13
+  },
+  "Deco_Skateboard_Base_C": {
+   "name": "Skateboard",
+   "price_pennies": 4000,
+   "level": 14
+  },
+  "Deco_Camera_C": {
+   "name": "Camera",
+   "price_pennies": 12000,
+   "level": 15
+  },
+  "Deco_FilmWheel_C": {
+   "name": "Film Wheel",
+   "price_pennies": 3000,
+   "level": 15
+  },
+  "Deco_TheatreMask_C": {
+   "name": "Theater Masks",
+   "price_pennies": 4500,
+   "level": 15
+  },
+  "Deco_Light-Cinema_C": {
+   "name": "Spotlight",
+   "price_pennies": 7000,
+   "level": 15
+  },
+  "Deco_Ceilling-Light_Color_A_01_C": {
+   "name": "Ceiling Spotlights",
+   "price_pennies": 15000,
+   "level": 15
+  },
+  "Deco_CeilingPromoBanner_BASE_C": {
+   "name": "Ceiling Promo Banner Video Game",
+   "price_pennies": 4000,
+   "level": 15
+  },
+  "Deco_SignGame_BASE_C": {
+   "name": "Video Game Wall Sign",
+   "price_pennies": 8000,
+   "level": 15
+  },
+  "SignNeon_VideoGame_C": {
+   "name": "Video Game Neon Sign",
+   "price_pennies": 15000,
+   "level": 15
+  },
+  "Deco_ControlerFrame_Saga_C": {
+   "name": "Controler Frame",
+   "price_pennies": 5000,
+   "level": 15
+  },
+  "Shelf_Game-Shelf_Display_02_C": {
+   "name": "Display Unit Video Games",
+   "price_pennies": 20000,
+   "level": 15
+  },
+  "Deco_Rug_Game_C": {
+   "name": "Rug Video Game",
+   "price_pennies": 8000,
+   "level": 15
+  },
+  "Deco_Robot_BASE_C": {
+   "name": "Robot",
+   "price_pennies": 99900,
+   "level": 16
+  },
+  "Deco_LightBall_Ball_A_01_C": {
+   "name": "LED Disco Ball",
+   "price_pennies": 6000,
+   "level": 17
+  },
+  "Deco_LightBall_Ball_A_02_C": {
+   "name": "Disco Ball",
+   "price_pennies": 5000,
+   "level": 17
+  },
+  "Deco_Western_Cactus_A_C": {
+   "name": "Cactus",
+   "price_pennies": 3000,
+   "level": 19
+  },
+  "Deco_VHSCollection_C": {
+   "name": "VHS Collection",
+   "price_pennies": 5500,
+   "level": 20
+  },
+  "Deco_Rug_BASE_C": {
+   "name": "Rug",
+   "price_pennies": 8000,
+   "level": 21
+  },
+  "SnackShelf_Shelf_A_01_C": {
+   "name": "Snack Shelf",
+   "price_pennies": 15000,
+   "level": 4
+  },
+  "BP_Television_Cart_C": {
+   "name": "Television",
+   "price_pennies": 20000,
+   "level": 5
+  },
+  "ClearanceBin_Base_C": {
+   "name": "Clearance Bin",
+   "price_pennies": 20000,
+   "level": 10
+  },
+  "Fridge_Base_C": {
+   "name": "Refrigerator",
+   "price_pennies": 40000,
+   "level": 14
+  },
+  "CandyDispense_01_C": {
+   "name": "Candy Dispensers",
+   "price_pennies": 25000,
+   "level": 16
+  },
+  "Arcade_A_C": {
+   "name": "Arcade Maze Munch",
+   "price_pennies": 55000,
+   "level": 18
+  },
+  "Arcade_B_C": {
+   "name": "Arcade Orc Invaders",
+   "price_pennies": 60000,
+   "level": 18
+  },
+  "Arcade_C_C": {
+   "name": "Arcade Rampant Rage",
+   "price_pennies": 60000,
+   "level": 18
+  },
+  "VHSPlayer_C": {
+   "name": "VHS Player",
+   "price_pennies": 10000,
+   "level": 21
+  },
+  "SagaOrigin_C": {
+   "name": "Video Console Saga Origin",
+   "price_pennies": 15000,
+   "level": 21
+  },
+  "SuperTenko_C": {
+   "name": "Video Console Super Tenko",
+   "price_pennies": 20000,
+   "level": 21
+  },
+  "ToysShelf_Base_C": {
+   "name": "Toy Shelf",
+   "price_pennies": 15000,
+   "level": 22
+  },
+  "Pinball-Machine_A_C": {
+   "name": "Pinball Machine",
+   "price_pennies": 90000,
+   "level": 23
+  },
+  "ConcessionsShelf_Base_C": {
+   "name": "Packaged Concession Shelf",
+   "price_pennies": 20000,
+   "level": 24
+  }
+ },
+ "countertops": {
+  "2": {
+   "name": "Slush Machine",
+   "price_dollars": 50.0,
+   "level": 2
+  },
+  "3": {
+   "name": "Popcorn Machine",
+   "price_dollars": 50.0,
+   "level": 8
+  },
+  "4": {
+   "name": "Cotton Candy Machine",
+   "price_dollars": 50.0,
+   "level": 12
+  },
+  "16": {
+   "name": "Sidewalk Sign",
+   "price_dollars": 125.0,
+   "level": 10
+  },
+  "15": {
+   "name": "Repair Desk",
+   "price_dollars": 100.0,
+   "level": 12
+  },
+  "20": {
+   "name": "System Rentals",
+   "price_dollars": 150.0,
+   "level": 21
+  }
+ }
+}

@@ -19,7 +19,7 @@ R = os.path.join(HERE, "Randomizers")
 OLD_NAMES = {
     "gameDevTycoon": "gdt", "graveyardKeeper": "graveyard_keeper", "houseFlipper": "house_flipper",
     "littleInferno": "little_inferno", "retroRewind": "retro_rewind", "shadowsOverLoathing": "shadows_over_loathing",
-    "stickOfTruth": "spsot", "treasureHunterSim": "treasure_hunter",
+    "stickOfTruth": "spsot",
 }
 
 

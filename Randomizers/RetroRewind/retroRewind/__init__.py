@@ -1,17 +1,28 @@
-from typing import Dict, List
-from BaseClasses import Region, ItemClassification, Tutorial
-from worlds.AutoWorld import World, WebWorld
+from typing import Any, Dict
+
+from BaseClasses import ItemClassification, Region, Tutorial
+from worlds.AutoWorld import WebWorld, World
+
+from .Data import (CASH, CASH_WEIGHTS, COUNTERTOPS, EXPANSIONS, GAME, GAME_GENRES, MAX_LEVEL, MOVIE_GENRES,
+                   PRODUCT_GROUPS, QUESTS, UPGRADES, XP_ITEM, genres_needed)
+from .Items import ITEM_TABLE, RetroRewindItem, classification
+from .Locations import LOCATION_TABLE, RetroRewindLocation
 from .Options import RetroRewindOptions
-from .Items import RetroRewindItem, ITEM_TABLE
-from .Locations import RetroRewindLocation, LOCATION_TABLE
+
+MOVIE_SHELVES = ("Standard Movie Shelves", "New Releases Movie Shelves", "Dense Movie Shelves")
+CONCESSIONS = ("Snack Shelf", "Slush Machine", "Popcorn Machine", "Refrigerator")
+
 
 class RetroRewindWeb(WebWorld):
     theme = "partyTime"
-    tutorials = [Tutorial("Setup Guide", "Setup Retro Rewind for Archipelago.", "English", "setup_en.md", "setup/en", ["ioicaleb"])]
+    tutorials = [Tutorial("Setup Guide", "Set up Retro Rewind for Archipelago.", "English", "setup_en.md",
+                          "setup/en", ["ioicaleb"])]
+
 
 class RetroRewindWorld(World):
-    """Retro Rewind - Video Store Simulator: Manage your 90s video store, unlock licenses, and expand!"""
-    game = "Retro Rewind"
+    """Retro Rewind - Video Store Simulator: run a 90s video store. Genres, shelves, machines and store upgrades
+    are scattered across the multiworld; levels, tutorial quests, expansions and first purchases are the checks."""
+    game = GAME
     web = RetroRewindWeb()
     options_dataclass = RetroRewindOptions
     options: RetroRewindOptions
@@ -19,51 +30,86 @@ class RetroRewindWorld(World):
     location_name_to_id: Dict[str, int] = LOCATION_TABLE
 
     def create_item(self, name: str) -> RetroRewindItem:
-        code = self.item_name_to_id[name]
-        if "Permit" in name or "License" in name:
-            cls = ItemClassification.progression
-        elif "XP Boost" in name:
-            cls = ItemClassification.useful
-        else:
-            cls = ItemClassification.filler
-        return RetroRewindItem(name, cls, code, self.player)
+        return RetroRewindItem(name, classification(name), ITEM_TABLE[name], self.player)
+
+    # --- logic helpers ---
+    def can_reach_level(self, state, level: int) -> bool:
+        """Store levels come from renting, so they need genres to rent and (later) better shelves and snacks."""
+        p = self.player
+        genres = 1 + state.count_from_list_unique(list(MOVIE_GENRES), p)   # +1: Horror is always unlocked
+        if genres < genres_needed(level):
+            return False
+        if level >= 6 and not state.has_any(MOVIE_SHELVES, p):
+            return False
+        if level >= 12 and (state.count_from_list_unique(list(MOVIE_SHELVES), p) < 2
+                            or not state.has_any(CONCESSIONS, p)):
+            return False
+        return True
 
     def create_regions(self) -> None:
-        menu = Region("Menu", self.player, self.multiworld)
-        starter = Region("Starter Store", self.player, self.multiworld)
-        expanded = Region("Expanded Store", self.player, self.multiworld)
-        deluxe = Region("Deluxe Video Empire", self.player, self.multiworld)
-        self.multiworld.regions.extend([menu, starter, expanded, deluxe])
+        p = self.player
+        menu = Region("Menu", p, self.multiworld)
+        store = Region("Video Store", p, self.multiworld)
+        self.multiworld.regions += [menu, store]
+        menu.connect(store)
 
-        for loc_name, loc_id in LOCATION_TABLE.items():
-            if loc_id < 10008 or (10100 <= loc_id < 10112) or (10200 <= loc_id < 10208) or (10300 <= loc_id < 10310):
-                reg = starter
-            elif loc_id < 10014 or (10112 <= loc_id < 10120) or (10208 <= loc_id < 10215) or (10310 <= loc_id < 10320):
-                reg = expanded
-            else:
-                reg = deluxe
-            reg.locations.append(RetroRewindLocation(self.player, loc_name, loc_id, reg))
+        def add(name: str, rule=None) -> None:
+            loc = RetroRewindLocation(p, name, LOCATION_TABLE[name], store)
+            if rule:
+                loc.access_rule = rule
+            store.locations.append(loc)
 
-        menu.connect(starter)
-        starter.connect(expanded, rule=lambda state: state.has("Store Expansion Permit #1", self.player) or state.has("Video Game & Console Rental License", self.player))
-        expanded.connect(deluxe, rule=lambda state: state.has("Store Expansion Permit #2", self.player) and state.has("New Releases License", self.player))
+        for n in range(1, MAX_LEVEL + 1):
+            add(f"Reach Store Level {n}", lambda s, n=n: self.can_reach_level(s, n))
+        for _, name in QUESTS:
+            add(name)
+        for e, (_, level) in EXPANSIONS.items():
+            add(f"Store Expansion {e}", lambda s, level=level: self.can_reach_level(s, level))
+        # buying a group needs the item and, roughly, the income you'd have when the game normally unlocks it
+        for name, group in PRODUCT_GROUPS.items():
+            add(f"Buy: {name}", lambda s, name=name, lv=group.level // 2: s.has(name, p) and self.can_reach_level(s, lv))
+        for name, (_, level, _) in COUNTERTOPS.items():
+            add(f"Buy: {name}", lambda s, name=name, lv=level // 2: s.has(name, p) and self.can_reach_level(s, lv))
+
+        target = int(self.options.target_store_level.value)
+        goal = RetroRewindLocation(p, "Victory", None, store)
+        goal.access_rule = lambda s: self.can_reach_level(s, target)
+        goal.place_locked_item(RetroRewindItem("Victory", ItemClassification.progression, None, p))
+        store.locations.append(goal)
 
     def create_items(self) -> None:
-        pool: List[RetroRewindItem] = []
-        for k in ("Store Expansion Permit #1", "Store Expansion Permit #2", "Store Expansion Permit #3", "Store Expansion Permit #4",
-                  "Action & Sci-Fi License", "Horror & Thriller License", "Comedy & Romance License",
-                  "Video Game & Console Rental License", "Concessions & Popcorn License",
-                  "Arcade Cabinet License", "New Releases License"):
-            pool.append(self.create_item(k))
-        for _ in range(10):
-            pool.append(self.create_item("Store XP Boost (+250 XP)"))
+        pool = [self.create_item(n) for n in (*MOVIE_GENRES, *GAME_GENRES, *PRODUCT_GROUPS, *COUNTERTOPS)]
+        for name, (_, copies) in UPGRADES.items():
+            pool += [self.create_item(name) for _ in range(copies)]
+        slots = len(self.multiworld.get_unfilled_locations(self.player)) - len(pool)
+        pool += [self.create_item(self.get_filler_item_name()) for _ in range(slots)]
+        self.multiworld.itempool += pool
 
-        total_locs = len(self.multiworld.get_locations(self.player))
-        fillers = ["Late Fee Windfall (+$50)", "Cash Register Bundle (+$150)", "Safe Deposit Bundle (+$500)"]
-        while len(pool) < total_locs:
-            pool.append(self.create_item(fillers[len(pool) % len(fillers)]))
-        self.multiworld.itempool.extend(pool)
+    def get_filler_item_name(self) -> str:
+        if self.random.random() < 0.3:
+            return XP_ITEM
+        names = list(CASH_WEIGHTS)
+        return self.random.choices(names, weights=[CASH_WEIGHTS[n] for n in names])[0]
 
     def set_rules(self) -> None:
-        target = int(self.options.target_store_level)
-        self.multiworld.completion_condition[self.player] = lambda state: state.can_reach(f"Store Level {target:02d}", "Location", self.player)
+        self.multiworld.completion_condition[self.player] = lambda s: s.has("Victory", self.player)
+
+    def fill_slot_data(self) -> Dict[str, Any]:
+        return {
+            "target_store_level": int(self.options.target_store_level.value),
+            "the_grudge": int(self.options.the_grudge.value),
+            "eternal_sunshine": int(self.options.eternal_sunshine.value),
+        }
+
+
+def _launch_client(*args: str) -> None:
+    from worlds.LauncherComponents import launch as launch_component
+    from .Client import launch
+    launch_component(launch, name="RetroRewindClient", args=args)
+
+
+try:
+    from worlds.LauncherComponents import Component, Type, components
+    components.append(Component("Retro Rewind Client", func=_launch_client, component_type=Type.CLIENT))
+except Exception:
+    pass
