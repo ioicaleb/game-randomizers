@@ -34,10 +34,27 @@ namespace PapersPleaseArchipelago
             Dir = Path.Combine(Paths.ConfigPath, "PapersPleaseAP");
             Directory.CreateDirectory(Dir);
             var harmony = new Harmony("com.ioicaleb.papersplease.ap");
-            harmony.PatchAll(typeof(Patches));
-            foreach (var m in harmony.GetPatchedMethods()) L.LogInfo("patched " + m.DeclaringType?.Name + "." + m.Name);
+            // each patch on its own: one that fails to apply is logged and the others (and the ticker) still run
+            Patch(harmony, AccessTools.Method(typeof(play.day.Day), "__hx_ctor_play_day_Day"), postfix: nameof(Patches.DayCreated));
+            Patch(harmony, AccessTools.Method(typeof(play.StoryState), nameof(play.StoryState.giveUpgrade)), prefix: nameof(Patches.GiveUpgrade));
+            Patch(harmony, AccessTools.Method(typeof(play.night.Budget), nameof(play.night.Budget.addLine)), prefix: nameof(Patches.BudgetLine));
+            Patch(harmony, AccessTools.Method(typeof(play.screen.EndScreen), "__hx_ctor_play_screen_EndScreen"), postfix: nameof(Patches.EndReached));
             AddComponent<Ticker>();
             L.LogInfo("Papers, Please Archipelago loaded. Bridge folder: " + Dir);
+        }
+
+        static void Patch(Harmony harmony, System.Reflection.MethodBase? target, string? prefix = null, string? postfix = null)
+        {
+            string what = prefix ?? postfix ?? "?";
+            try
+            {
+                if (target == null) { L.LogError("patch target missing for " + what); return; }
+                harmony.Patch(target,
+                    prefix: prefix == null ? null : new HarmonyMethod(typeof(Patches), prefix),
+                    postfix: postfix == null ? null : new HarmonyMethod(typeof(Patches), postfix));
+                L.LogInfo($"patched {target.DeclaringType?.Name}.{target.Name} ({what})");
+            }
+            catch (Exception e) { L.LogError($"could not patch {target?.DeclaringType?.Name}.{target?.Name}: {e.Message}"); }
         }
     }
 
@@ -128,7 +145,6 @@ namespace PapersPleaseArchipelago
     // ---------------------------------------------------------------------------------------------------------------
     // patches
     // ---------------------------------------------------------------------------------------------------------------
-    [HarmonyPatch]
     internal static class Patches
     {
         internal static play.StoryState? Story;
@@ -139,11 +155,14 @@ namespace PapersPleaseArchipelago
         // Every story day: randomized tools follow the multiworld; the rest of the day's features stay vanilla.
         // Haxe-generated constructors are tiny wrappers around a static __hx_ctor_* method, and the compiler inlines
         // the wrapper, so the real constructor never runs on its own. Patch the __hx_ctor methods instead.
-        [HarmonyPostfix]
-        [HarmonyPatch(typeof(play.day.Day), "__hx_ctor_play_day_Day")]
-        static void DayCreated(play.day.Day __hx_this, play.day.DayRun run_, int id_, play.day.Endless endless_)
+        // Harmony reserves parameter names starting with "__", so the helper's (__hx_this, run_, id_, endless_)
+        // are taken by position
+        internal static void DayCreated(play.day.Day __0, play.day.DayRun __1, int __2, play.day.Endless __3)
         {
-            var __instance = __hx_this;
+            play.day.Day __instance = __0;
+            play.day.DayRun run_ = __1;
+            int id_ = __2;
+            play.day.Endless endless_ = __3;
             try
             {
                 if (endless_ != null) return;                       // endless mode isn't part of the randomizer
@@ -160,10 +179,9 @@ namespace PapersPleaseArchipelago
         }
 
         // Booth upgrades come from the multiworld. Buying one at night is a check instead.
-        [HarmonyPrefix]
-        [HarmonyPatch(typeof(play.StoryState), nameof(play.StoryState.giveUpgrade))]
-        static bool GiveUpgrade(play.Upgrade upgrade)
+        internal static bool GiveUpgrade(play.Upgrade __0)
         {
+            play.Upgrade upgrade = __0;
             if (GivingFromAp || !State.Loaded) return true;
             string name = UpgradeName(upgrade);
             Events.Emit("buy_upgrade " + name);
@@ -176,13 +194,14 @@ namespace PapersPleaseArchipelago
         }
 
         // Ministry vouchers: a covered budget line costs nothing.
-        [HarmonyPrefix]
-        [HarmonyPatch(typeof(play.night.Budget), nameof(play.night.Budget.addLine))]
-        static void BudgetLine(play.night.LineKind kind, string name, ref int cost)
+        // (kind, name, cost, mustPay, yesNoOp), by position
+        internal static void BudgetLine(play.night.LineKind __0, string __1, ref int __2)
         {
+            play.night.LineKind kind = __0;
+            string name = __1;
             try
             {
-                if (!State.Loaded || cost <= 0 || Story == null) return;
+                if (!State.Loaded || __2 <= 0 || Story == null) return;
                 string k = kind.GetIl2CppType().Name.Replace("LineKind_", "").ToLowerInvariant();
                 int day = Story.get_dayId();
                 bool free = k switch
@@ -196,7 +215,7 @@ namespace PapersPleaseArchipelago
                 if (free)
                 {
                     Plugin.L.LogInfo($"voucher: {k} ({name}) is free tonight");
-                    cost = 0;
+                    __2 = 0;
                 }
             }
             catch (Exception e) { Plugin.L.LogError(e); }
@@ -222,11 +241,9 @@ namespace PapersPleaseArchipelago
         }
 
         // Endings
-        [HarmonyPostfix]
-        [HarmonyPatch(typeof(play.screen.EndScreen), "__hx_ctor_play_screen_EndScreen")]
-        static void EndReached(string endId_)
+        internal static void EndReached(string __4)
         {
-            Events.Emit("ending " + endId_);
+            Events.Emit("ending " + __4);      // (__hx_this, parent, alltimeStats, storyFacts, endId_)
         }
     }
 
