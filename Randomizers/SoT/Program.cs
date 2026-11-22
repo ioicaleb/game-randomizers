@@ -32,7 +32,19 @@ namespace SoT
         static string FindSteamLibrary()
         {
             string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            var libs = new List<string> { Path.Combine(home, ".steam/steam/steamapps"), Path.Combine(home, ".local/share/Steam/steamapps") };
+            var libs = new List<string>();
+            if (OperatingSystem.IsWindows())
+            {
+                // Steam's install folder is in the registry; its steamapps lists the other libraries
+                string? steam = Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null) as string;
+                if (!string.IsNullOrEmpty(steam)) libs.Add(Path.Combine(steam, "steamapps"));
+                libs.Add(@"C:\Program Files (x86)\Steam\steamapps");
+            }
+            else
+            {
+                libs.Add(Path.Combine(home, ".steam/steam/steamapps"));
+                libs.Add(Path.Combine(home, ".local/share/Steam/steamapps"));
+            }
             foreach (string vdf in libs.Select(l => Path.Combine(l, "libraryfolders.vdf")).ToList())
             {
                 try
@@ -83,19 +95,6 @@ namespace SoT
             "friend_Timmy", "friend_wendy", "friend_yates", "friend_chris_donnely",
             "friend_deery", "friend_al_gore", "friend_dougie"
         };
-
-        static IEnumerable<(long start, long end)> WritableRegions(int pid)
-        {
-            foreach (string line in File.ReadLines($"/proc/{pid}/maps"))
-            {
-                string[] p = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                if (p.Length < 2 || !p[1].StartsWith("rw")) continue;   // perms are column 1
-                string[] r = p[0].Split('-');
-                long s = Convert.ToInt64(r[0], 16), e = Convert.ToInt64(r[1], 16);
-                if (s >= 0x7F0000000000L) continue;
-                yield return (s, e);
-            }
-        }
 
         static async Task Main(string[] args)
         {
@@ -250,7 +249,7 @@ namespace SoT
             }
 
             // The game reads data_archive.oaf at startup: patching while it runs does nothing (or corrupts what it loaded).
-            while (FindTrueGamePid() != -1)
+            while (GameMemory.FindGamePid() != -1)
             {
                 Console.WriteLine("[WAIT] The game is running. Close it completely so the archive can be patched for this seed.");
                 Thread.Sleep(2000);
@@ -297,7 +296,7 @@ namespace SoT
             int gamePid = -1;
             while (gamePid == -1)
             {
-                gamePid = FindTrueGamePid();
+                gamePid = GameMemory.FindGamePid();
                 if (gamePid == -1) Thread.Sleep(1500);
             }
 
@@ -308,19 +307,22 @@ namespace SoT
             var seenBagHashes = new HashSet<uint>();
 
             // Inventory is read from the game's save files (they list only items you actually own).
+            // Windows: Documents\My Games\...; Linux: the same folder inside the game's Proton prefix
             string saveDir = Environment.GetEnvironmentVariable("SOT_SAVE_DIR")
-                ?? Path.Combine(SteamLibrary, "compatdata/213670/pfx/drive_c/users/steamuser/Documents/My Games/South Park - The Stick of Truth/save");
+                ?? (OperatingSystem.IsWindows()
+                    ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "My Games", "South Park - The Stick of Truth", "save")
+                    : Path.Combine(SteamLibrary, "compatdata/213670/pfx/drive_c/users/steamuser/Documents/My Games/South Park - The Stick of Truth/save"));
             string lastSaveStamp = "";
             Console.WriteLine($"[SAVE WATCH] {saveDir}  (checks are sent each time the game writes a save)");
 
-            using FileStream mem = new FileStream($"/proc/{gamePid}/mem", FileMode.Open, FileAccess.ReadWrite);
+            using GameMemory mem = GameMemory.Open(gamePid);
             byte[] pageBuf = new byte[4096];
 
             // ---- ARMING: wait until the save is loaded, then snapshot what already exists ----
             Console.WriteLine("Load your save and wait until you can walk around in-game.");
             Console.WriteLine("Then press ENTER here to arm the tracker (anything already owned is ignored).");
             Console.ReadLine();
-            if (!Directory.Exists($"/proc/{gamePid}")) return;
+            if (!mem.IsAlive) return;
 
             var bagHits = new Dictionary<uint, (long addr, int qty)>();
             var friendHits = new HashSet<uint>();
@@ -347,7 +349,7 @@ namespace SoT
             Console.WriteLine($"[ARMED] {friendIgnore.Count} friends and {unlockIgnore.Count} tracked unlocks already owned (ignored). Loot checks come from save files; unlock checks from memory.");
             Console.WriteLine("Tip: press D at any time to write a memory dump (dump_*.txt) for debugging.\n");
 
-            while (Directory.Exists($"/proc/{gamePid}"))
+            while (mem.IsAlive)
             {
                 try
                 {
@@ -599,7 +601,7 @@ namespace SoT
         /// (blueprint hash followed by qty 1..99) and friendHits with friend hashes whose flag is 1.
         /// </summary>
         static void ScanMemory(
-            FileStream mem, int pid, byte[] pageBuf,
+            GameMemory mem, int pid, byte[] pageBuf,
             Dictionary<uint, List<long>> blueprintMap,
             Dictionary<uint, string> friendMap,
             Dictionary<uint, (long addr, int qty)> bagHits,
@@ -611,14 +613,13 @@ namespace SoT
             bagHits.Clear();
             friendHits.Clear();
             trackHits.Clear();
-            foreach (var (start, end) in WritableRegions(pid))
+            foreach (var (start, end) in mem.WritableRegions())
             {
                 for (long addr = start; addr < end; addr += 4096)
                 {
                     try
                     {
-                        mem.Seek(addr, SeekOrigin.Begin);
-                        int read = mem.Read(pageBuf, 0, 4096);
+                        int read = mem.Read(addr, pageBuf, 4096);
                         for (int off = 0; off <= read - 16; off += 4)
                         {
                             uint val = BitConverter.ToUInt32(pageBuf, off);
@@ -661,20 +662,19 @@ namespace SoT
 
         /// <summary>Writes every candidate hit with 16 bytes before / 32 bytes after, for offline analysis.</summary>
         static void DumpHits(
-            FileStream mem, int pid, byte[] pageBuf,
+            GameMemory mem, int pid, byte[] pageBuf,
             Dictionary<uint, List<long>> blueprintMap,
             Dictionary<uint, string> friendMap,
             string file)
         {
             using var w = new StreamWriter(file);
-            foreach (var (start, end) in WritableRegions(pid))
+            foreach (var (start, end) in mem.WritableRegions())
             {
                 for (long addr = start; addr < end; addr += 4096)
                 {
                     try
                     {
-                        mem.Seek(addr, SeekOrigin.Begin);
-                        int read = mem.Read(pageBuf, 0, 4096);
+                        int read = mem.Read(addr, pageBuf, 4096);
                         for (int off = 0; off <= read - 16; off += 4)
                         {
                             uint val = BitConverter.ToUInt32(pageBuf, off);
@@ -819,7 +819,7 @@ namespace SoT
         ///  (b) the hash is appended to the 24-slot unlock list (header [.. .. 0x18 0x3EA], empty slots 0xDEADBF19).
         /// Logs every address it touched so a failed unlock can be diagnosed.
         /// </summary>
-        static void InjectFriendUnlockLive(FileStream mem, int pid, string friendId, uint friendHash,
+        static void InjectFriendUnlockLive(GameMemory mem, int pid, string friendId, uint friendHash,
                                            HashSet<uint> allFriendHashes, bool updateFriendList = true)
         {
             const int Chunk = 256 * 1024, Overlap = 1024;
@@ -828,15 +828,14 @@ namespace SoT
             var listWrites = new HashSet<long>();
             var listAlready = 0;
 
-            foreach (var (start, end) in WritableRegions(pid))
+            foreach (var (start, end) in mem.WritableRegions())
             {
                 for (long addr = start; addr < end; addr += Chunk - Overlap)
                 {
                     int read;
                     try
                     {
-                        mem.Seek(addr, SeekOrigin.Begin);
-                        read = mem.Read(buf, 0, (int)Math.Min(Chunk, end - addr));
+                        read = mem.Read(addr, buf, (int)Math.Min(Chunk, end - addr));
                     }
                     catch { continue; }
                     if (read < 32) continue;
@@ -855,9 +854,7 @@ namespace SoT
                             {
                                 try
                                 {
-                                    mem.Seek(addr + off + 4, SeekOrigin.Begin);
-                                    mem.Write(BitConverter.GetBytes(1), 0, 4);
-                                    mem.Write(BitConverter.GetBytes(1), 0, 4);
+                                    mem.Write(addr + off + 4, BitConverter.GetBytes(1).Concat(BitConverter.GetBytes(1)).ToArray());
                                 }
                                 catch { tableWrites.Remove(addr + off); }
                             }
@@ -880,9 +877,7 @@ namespace SoT
                                     {
                                         try
                                         {
-                                            mem.Seek(target, SeekOrigin.Begin);
-                                            mem.Write(BitConverter.GetBytes(friendHash), 0, 4);
-                                            mem.Write(BitConverter.GetBytes(1), 0, 4);
+                                            mem.Write(target, BitConverter.GetBytes(friendHash).Concat(BitConverter.GetBytes(1)).ToArray());
                                         }
                                         catch { listWrites.Remove(target); }
                                     }
@@ -913,32 +908,5 @@ namespace SoT
             return false;
         }
 
-        static int FindTrueGamePid()
-        {
-            int bestPid = -1;
-            long maxRss = 0;
-            foreach (string procDir in Directory.GetDirectories("/proc"))
-            {
-                if (!int.TryParse(Path.GetFileName(procDir), out int pid)) continue;
-                string cmdFile = Path.Combine(procDir, "cmdline");
-                string statusFile = Path.Combine(procDir, "status");
-                if (!File.Exists(cmdFile) || !File.Exists(statusFile)) continue;
-                string cmd = File.ReadAllText(cmdFile).Replace('\0', ' ');
-                if (cmd.Contains("South Park - The Stick of Truth.exe", StringComparison.OrdinalIgnoreCase) &&
-                !cmd.Contains("steam.exe", StringComparison.OrdinalIgnoreCase) &&
-                !cmd.Contains("proton", StringComparison.OrdinalIgnoreCase) &&
-                !cmd.Contains("steam-runtime", StringComparison.OrdinalIgnoreCase))
-                {
-                    string rssLine = File.ReadLines(statusFile).FirstOrDefault(l => l.StartsWith("VmRSS:")) ?? "";
-                    string digits = new string(rssLine.Where(char.IsDigit).ToArray());
-                    if (long.TryParse(digits, out long rss) && rss > maxRss)
-                    {
-                        maxRss = rss;
-                        bestPid = pid;
-                    }
-                }
-            }
-            return bestPid;
-        }
     }
 }
