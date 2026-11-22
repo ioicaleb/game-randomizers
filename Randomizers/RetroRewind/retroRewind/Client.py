@@ -155,7 +155,8 @@ class RetroRewindContext(CommonContext):
             self.events_read = 0
         new = lines[self.events_read:]
         self.events_read = len(lines)
-        return [line.strip() for line in new if line.strip()]
+        key = f"{self.server_seed_name or self.seed_name}-{self.slot} "
+        return [line[len(key):].strip() for line in new if line.startswith(key)]
 
     def status_text(self) -> str:
         where = self.mod_dir or "not found (set RETRO_REWIND_DIR to the game folder)"

@@ -89,8 +89,8 @@ namespace PapersPleaseArchipelago
                 if (w.Length < 2) continue;
                 switch (w[0])
                 {
-                    case "toolmask": mask = int.Parse(w[1]); break;
-                    case "tool": tools |= 1 << int.Parse(w[1]); break;
+                    case "toolset": mask |= Features.Bit(w[1]); break;      // a tool the randomizer controls
+                    case "tool": tools |= Features.Bit(w[1]); break;        // a tool received
                     case "upgrade": upgrades.Add(w[1]); break;
                     case "voucher": vouchers[w[1]] = vouchers.GetValueOrDefault(w[1]) + 1; break;
                     case "grant" when w.Length >= 4 && w[2] == "credits": grants.Add((w[1], int.Parse(w[3]))); break;
@@ -105,14 +105,40 @@ namespace PapersPleaseArchipelago
         }
     }
 
+    // play.day.Feature values by name -> their bit in Day.featureFlags (the enum's own _hx_index, read from the game)
+    internal static class Features
+    {
+        static readonly Dictionary<string, int> Index = new();
+
+        public static int Bit(string name)
+        {
+            if (!Index.TryGetValue(name, out int i))
+            {
+                i = -1;
+                try
+                {
+                    var prop = typeof(play.day.Feature).GetProperty(name, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+                    if (prop?.GetValue(null) is haxe.lang.Enum e) i = e._hx_index;
+                }
+                catch (Exception ex) { Plugin.L.LogError($"feature {name}: {ex.Message}"); }
+                Index[name] = i;
+                Plugin.L.LogInfo($"feature {name} = bit {i}");
+            }
+            return i < 0 ? 0 : 1 << i;
+        }
+    }
+
     internal static class Events
     {
         static readonly HashSet<string> Sent = new();
+        // tagged with the client's slot key, so only that seed's client acts on it; nothing is reported without a client
         public static void Emit(string line)
         {
-            if (!Sent.Add(line)) return;
-            try { File.AppendAllText(Path.Combine(Plugin.Dir, "events.txt"), line + "\n"); } catch { }
-            Plugin.L.LogInfo("event: " + line);
+            if (!State.Loaded) return;
+            string tagged = State.Slot + " " + line;
+            if (!Sent.Add(tagged)) return;
+            try { File.AppendAllText(Path.Combine(Plugin.Dir, "events.txt"), tagged + "\n"); } catch { }
+            Plugin.L.LogInfo("event: " + tagged);
         }
     }
 
@@ -166,6 +192,7 @@ namespace PapersPleaseArchipelago
             try
             {
                 if (endless_ != null) return;                       // endless mode isn't part of the randomizer
+                State.Read();                                       // pick up the client's slot before reporting
                 Story = run_.storyState;
                 SaveMemory.Use(SaveId());
                 int vanilla = __instance.featureFlags;
@@ -254,6 +281,7 @@ namespace PapersPleaseArchipelago
     {
         public Ticker(IntPtr ptr) : base(ptr) { }
         float _next;
+        bool _loggedFeatures;
 
         public void Update()
         {
@@ -261,9 +289,19 @@ namespace PapersPleaseArchipelago
             _next = Time.unscaledTime + 2f;
             try
             {
+                if (!_loggedFeatures)          // once: every feature's real bit, for the logs
+                {
+                    _loggedFeatures = true;
+                    foreach (string f in new[] { "INSPECT", "GATE_DENIAL", "DETAIN", "FINGERPRINT", "SEARCH", "FILER", "SNIPING",
+                                                 "FORGERY", "CRIMINALS", "DENIAL_REASON", "BORDER_TARGET",
+                                                 "KEEP_ESCAPE_PASSPORTS", "SUICIDE_BOMBER", "HARDER" })
+                        Features.Bit(f);
+                }
                 State.Read();
                 var story = Patches.Story;
                 if (!State.Loaded || story == null) return;
+                int today = story.get_dayId();                  // days reached (also covers a client that connects mid-day)
+                for (int d = 1; d <= today; d++) Events.Emit("day " + d);
                 GiveUpgrades(story);
                 GiveCredits(story);
                 ReportTokens(story);

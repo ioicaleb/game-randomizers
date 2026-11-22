@@ -1,7 +1,7 @@
 """Everything the Papers, Please world, client and plugin agree on (see ../DESIGN.md).
 
 plugin -> client (events.txt):  day <n> | token <id> | ending <endId> | buy_upgrade <UPGRADE>
-client -> plugin (state.txt):   slot <key> | toolmask <bits> | tool <feature index> | upgrade <UPGRADE>
+client -> plugin (state.txt):   slot <key> | toolset <FEATURE> | tool <FEATURE> | upgrade <UPGRADE>
                                 | voucher <food|heat|rent|medicine> | grant <index> credits <n> | end
 """
 
@@ -10,7 +10,7 @@ ITEM_BASE = 20000
 LOC_BASE = 10000
 FIRST_DAY, LAST_DAY = 1, 31
 
-# play.day.Feature, in declaration order (the bit index in Day.featureFlags)
+# play.day.Feature names. The plugin reads each one's real bit (its _hx_index) from the game, so order doesn't matter.
 FEATURES = ["INSPECT", "GATE_DENIAL", "DETAIN", "FINGERPRINT", "SEARCH", "FILER", "SNIPING", "FORGERY", "CRIMINALS",
             "DENIAL_REASON", "BORDER_TARGET", "KEEP_ESCAPE_PASSPORTS", "SUICIDE_BOMBER", "HARDER"]
 

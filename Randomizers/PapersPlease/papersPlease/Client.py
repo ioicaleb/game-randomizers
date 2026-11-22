@@ -14,7 +14,7 @@ import re
 import Utils
 from CommonClient import ClientCommandProcessor, CommonContext, get_base_parser, gui_enabled, logger, server_loop
 
-from .Data import (CREDITS_AMOUNT, CREDITS_ITEM, FEATURES, GAME, ITEMS, LOCATIONS, TOKENS, TOOL_MASK, TOOLS,
+from .Data import (CREDITS_AMOUNT, CREDITS_ITEM, GAME, ITEMS, LOCATIONS, TOKENS, TOOLS,
                    UPGRADES, VOUCHERS, event_location)
 
 BRIDGE_SUBDIR = os.path.join("BepInEx", "config", "PapersPleaseAP")
@@ -107,11 +107,12 @@ class PapersPleaseContext(CommonContext):
             self.all_items += [it.item if hasattr(it, "item") else it["item"] for it in args.get("items", [])]
 
     def state_lines(self) -> list[str]:
-        lines = [f"slot {self.server_seed_name or self.seed_name}-{self.slot}", f"toolmask {TOOL_MASK}"]
+        lines = [f"slot {self.server_seed_name or self.seed_name}-{self.slot}"]
+        lines += [f"toolset {feature}" for feature in TOOLS.values()]
         for index, item in enumerate(self.all_items):
             name = ID_TO_ITEM.get(item, "")
             if name in TOOLS:
-                lines.append(f"tool {FEATURES.index(TOOLS[name])}")
+                lines.append(f"tool {TOOLS[name]}")
             elif name in UPGRADES:
                 lines.append(f"upgrade {UPGRADES[name]}")
             elif name in VOUCHERS:
@@ -136,7 +137,8 @@ class PapersPleaseContext(CommonContext):
             self.events_read = 0
         new = lines[self.events_read:]
         self.events_read = len(lines)
-        return [line.strip() for line in new if line.strip()]
+        key = f"{self.server_seed_name or self.seed_name}-{self.slot} "
+        return [line[len(key):].strip() for line in new if line.startswith(key)]
 
     def goal_met(self) -> bool:
         if self.slot_data.get("goal") == "all_tokens":

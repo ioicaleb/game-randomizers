@@ -57,19 +57,25 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- events to the client
 ---------------------------------------------------------------------------------------------------------------------
+-- every event is tagged with the multiworld slot it happened under, so a client only ever acts on its own seed's
+-- events (a save played with another seed's client, or with none connected, can't send checks to the wrong world)
 local sent = {}
+local S                                   -- client state, defined below
 local function event(line)
-    if sent[line] then return end
-    sent[line] = true
+    local key = (S and S.options.slot) or nil
+    if not key then return end
+    local tagged = key .. " " .. line
+    if sent[tagged] then return end
+    sent[tagged] = true
     local f = io.open(DIR .. "ap_events.txt", "a")
-    if f then f:write(line .. "\n"); f:close() end
+    if f then f:write(tagged .. "\n"); f:close() end
 end
 
 ---------------------------------------------------------------------------------------------------------------------
 -- state from the client
 ---------------------------------------------------------------------------------------------------------------------
-local S = { genres = {}, game_genres = {}, products = {}, countertops = {}, upgrades = {}, grants = {}, options = {},
-            loaded = false }
+S = { genres = {}, game_genres = {}, products = {}, countertops = {}, upgrades = {}, grants = {}, options = {},
+      loaded = false }
 
 local function read_state()
     local f = io.open(DIR .. "ap_state.txt", "r")
