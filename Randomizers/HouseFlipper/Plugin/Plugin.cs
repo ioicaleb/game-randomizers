@@ -29,7 +29,8 @@ namespace HouseFlipperArchipelago
         public static bool Connected = false;
         public static bool GoalSent = false;
         public static int GoalMode = 0;
-        public static long NetWorthTarget = 1500000;
+        public static long CashTarget = 700000;
+        private static bool _legacyNetWorth = false;   // seeds generated before the Cash goal keep their Net Worth goal
         public static int ContractsToWin = 15;
 
         public static HashSet<long> CheckedLocations = new HashSet<long>();
@@ -43,7 +44,6 @@ namespace HouseFlipperArchipelago
         public static Dictionary<string, int> GrantedPerks = new Dictionary<string, int>();
         public static HashSet<int> UnlockedToolEnums = new HashSet<int> { 0, 1, 3 };
         public static HashSet<int> UnlockedDeedIndices = new HashSet<int>();
-        public static int ContractPermits = 0;
 
         // Per-multiworld state kept in BepInEx/config so it survives game restarts.
         private static string _seed = "", _slotName = "";
@@ -93,10 +93,6 @@ namespace HouseFlipperArchipelago
                         harmony.Patch(m, prefix: new HarmonyMethod(typeof(Plugin), nameof(OnToolsChooserGate)));
                 }
             }
-
-            var mGetOrders = typeof(OrdersProgress).GetMethod("GetOrdersSortedByRequirements", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-            if (mGetOrders != null)
-                harmony.Patch(mGetOrders, postfix: new HarmonyMethod(typeof(Plugin), nameof(OnGetSortedOrders)));
 
             // Houses for sale: the house browser asks GameManager.houseToBuyUnlocker whether each house is unlocked.
             // Its method names are obfuscated, so patch every bool(HouseInfo) method on that class (the extras are
@@ -219,13 +215,6 @@ namespace HouseFlipperArchipelago
             else if (IsGatedTool(toolVal)) __result = UnlockedToolEnums.Contains(toolVal);
         }
 
-        public static void OnGetSortedOrders(ref List<MailOrder> __result)
-        {
-            if (!Connected || __result == null) return;
-            int maxAllowed = 4 + (ContractPermits * 4);
-            if (__result.Count > maxAllowed) __result = __result.Take(maxAllowed).ToList();
-        }
-
         public static void OnIsHouseUnlocked(object[] __args, ref bool __result)
         {
             if (!Connected || __args == null || __args.Length == 0 || !(__args[0] is HouseInfo house)) return;
@@ -265,16 +254,50 @@ namespace HouseFlipperArchipelago
             if (_scanTimer >= 0.4f)
             {
                 _scanTimer = 0f;
-                SyncSkillsAndPerks();
-                GrantDeededHouses();
-                CheckGoalCompletion();
-                if (_pendingCash > 0.0 && Progress != null) { double amt = _pendingCash; _pendingCash = 0.0; GrantCash(amt); }
+                bool inGame = Connected && InGame();
+                if (inGame)
+                {
+                    PayOneShotItems();
+                    if (_toolsDirty || !_wasInGame) { _toolsDirty = false; SyncUnlockedToolsToWheel(); }
+                    SyncSkillsAndPerks();
+                    GrantDeededHouses();
+                    CheckGoalCompletion();
+                    if (_pendingCash > 0.0 && Progress != null) { double amt = _pendingCash; _pendingCash = 0.0; GrantCash(amt); }
+                }
+                _wasInGame = inGame;
             }
             if (_locTimer >= 2f && Connected)
             {
                 _locTimer = 0f;
-                ScanContracts();
+                if (InGame()) ScanContracts();
             }
+        }
+
+        // The main menu has the last profile loaded, so nothing may touch a profile until you're actually playing it.
+        private static bool _toolsDirty, _wasInGame;
+
+        private static bool InGame()
+        {
+            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "scn_Start") return false;
+            var gm = Gm;
+            return gm != null && gm.laptopControllerExist;
+        }
+
+        // The game stores money in zloty and shows it in dollars at this rate. Item and goal amounts are in dollars.
+        private const double ZlotyPerDollar = 3.5651;
+
+        private static void PayOneShotItems()
+        {
+            if (AllItems.Count <= _appliedItems) return;
+            for (int i = _appliedItems; i < AllItems.Count; i++)
+            {
+                long id = AllItems[i];
+                if (id == 20060) GrantCash(500.0);
+                else if (id == 20061) GrantCash(1500.0);
+                else if (id == 20062) GrantCash(5000.0);
+            }
+            _appliedItems = AllItems.Count;
+            SaveState();
         }
 
         private void HandleItems(int index, List<long> items)
@@ -288,30 +311,17 @@ namespace HouseFlipperArchipelago
             AllItems.AddRange(items);
             RebuildUnlocks();
 
-            // one-shot effects (cash) only for items this multiworld hasn't paid out yet
-            for (int i = _appliedItems; i < AllItems.Count; i++)
-            {
-                long id = AllItems[i];
-                if (id == 20060) GrantCash(500.0);
-                else if (id == 20061) GrantCash(1500.0);
-                else if (id == 20062) GrantCash(5000.0);
-            }
-            if (AllItems.Count > _appliedItems) { _appliedItems = AllItems.Count; SaveState(); }
-            SyncUnlockedToolsToWheel();
-            SyncSkillsAndPerks();
-            GrantDeededHouses();
+            _toolsDirty = true;   // applied by Update once you are in a game
         }
 
         private static void RebuildUnlocks()
         {
-            ContractPermits = 0;
             UnlockedToolEnums = new HashSet<int> { 0, 1, 3 };
             UnlockedDeedIndices = new HashSet<int>();
             GrantedPerks = new Dictionary<string, int>();
             foreach (long itemId in AllItems)
             {
-                if (itemId >= 20001 && itemId <= 20004) ContractPermits = Math.Max(ContractPermits, (int)(itemId - 20000));
-                else if (itemId == 20010) UnlockedToolEnums.Add(10);
+                if (itemId == 20010) UnlockedToolEnums.Add(10);
                 else if (itemId == 20011) UnlockedToolEnums.Add(2);
                 else if (itemId == 20012) { UnlockedToolEnums.Add(7); UnlockedToolEnums.Add(8); UnlockedToolEnums.Add(9); }
                 else if (itemId == 20013) UnlockedToolEnums.Add(6);
@@ -394,13 +404,15 @@ namespace HouseFlipperArchipelago
             return Math.Max(0L, (long)total);
         }
 
+        private static long GoalMoney() => _legacyNetWorth ? GetCurrentNetWorth() : Math.Max(0L, (long)(GetCash() / ZlotyPerDollar));
+
         private static void GrantCash(double amount)
         {
             var progObj = GetLivePlayerProgress();
             if (progObj == null) { _pendingCash += amount; return; }
             var mpObj = progObj.GetType().GetField("moneyProgress", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(progObj);
             var mField = mpObj?.GetType().GetField("_money", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-            if (mField != null) mField.SetValue(mpObj, Convert.ToDouble(mField.GetValue(mpObj)) + amount);
+            if (mField != null) mField.SetValue(mpObj, Convert.ToDouble(mField.GetValue(mpObj)) + amount * ZlotyPerDollar);
             else _pendingCash += amount;
         }
 
@@ -418,7 +430,7 @@ namespace HouseFlipperArchipelago
         {
             if (!Connected || GoalSent) return;
             int contractsDone = Progress?.ordersProgress?.DoneCount ?? 0;
-            bool won = (GoalMode == 0 && GetCurrentNetWorth() >= NetWorthTarget) ||
+            bool won = (GoalMode == 0 && GoalMoney() >= CashTarget) ||
                        (GoalMode == 1 && contractsDone >= ContractsToWin) ||
                        (GoalMode == 2 && UnlockedDeedIndices.Count >= DeedCount);
             if (won)
@@ -431,6 +443,7 @@ namespace HouseFlipperArchipelago
 
         private void SyncSkillsAndPerks()
         {
+            if (!Connected) return;     // never change the perks of a profile that isn't in this multiworld
             var skillsObj = GetLiveSkillsObject();
             if (skillsObj == null) return;
 
@@ -447,7 +460,6 @@ namespace HouseFlipperArchipelago
                 }
             }
 
-            if (!Connected) return;
             if (skillsType.GetField("skillCategories", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(skillsObj) is IEnumerable cats)
             {
                 foreach (var cat in cats)
@@ -525,9 +537,9 @@ namespace HouseFlipperArchipelago
         {
             if (GoalMode == 0)
             {
-                long nw = GetCurrentNetWorth();
-                int pct = (int)Math.Min(100, (nw * 100) / Math.Max(1, NetWorthTarget));
-                return $"Net Worth: ${nw:N0} / ${NetWorthTarget:N0} ({pct}%)";
+                long money = GoalMoney();
+                int pct = (int)Math.Min(100, (money * 100) / Math.Max(1, CashTarget));
+                return $"{(_legacyNetWorth ? "Net Worth" : "Cash")}: ${money:N0} / ${CashTarget:N0} ({pct}%)";
             }
             if (GoalMode == 1) return $"Contracts Completed: {Progress?.ordersProgress?.DoneCount ?? 0} / {ContractsToWin}";
             return $"Property Deeds: {UnlockedDeedIndices.Count} / {DeedCount}";
@@ -539,7 +551,7 @@ namespace HouseFlipperArchipelago
             float rx = Screen.width - 315f;
             GUI.Box(new Rect(rx, 15, 300, 102), "Archipelago Goal Progress");
             GUI.Label(new Rect(rx + 12, 38, 276, 22), GetGoalProgressText());
-            GUI.Label(new Rect(rx + 12, 60, 276, 22), $"Deeds: {UnlockedDeedIndices.Count}/{DeedCount} | Permits: Tier {ContractPermits}/4");
+            GUI.Label(new Rect(rx + 12, 60, 276, 22), $"Deeds: {UnlockedDeedIndices.Count}/{DeedCount}");
             GUI.Label(new Rect(rx + 12, 82, 276, 22), $"AP Items Received: {AllItems.Count}");
 
             if (!_showConnGui) return;
@@ -593,8 +605,11 @@ namespace HouseFlipperArchipelago
                         if (long.TryParse(part.Trim(), out long l)) CheckedLocations.Add(l);
                 var mg = Regex.Match(pkt, "\"goal\"\\s*:\\s*(\\d+)");
                 if (mg.Success) int.TryParse(mg.Groups[1].Value, out GoalMode);
+                var mt = Regex.Match(pkt, "\"cash_target\"\\s*:\\s*(\\d+)");
                 var mn = Regex.Match(pkt, "\"net_worth_target\"\\s*:\\s*(\\d+)");
-                if (mn.Success) long.TryParse(mn.Groups[1].Value, out NetWorthTarget);
+                _legacyNetWorth = !mt.Success && mn.Success;
+                if (mt.Success) long.TryParse(mt.Groups[1].Value, out CashTarget);
+                else if (mn.Success) long.TryParse(mn.Groups[1].Value, out CashTarget);
                 var mc = Regex.Match(pkt, "\"contracts_to_win\"\\s*:\\s*(\\d+)");
                 if (mc.Success) int.TryParse(mc.Groups[1].Value, out ContractsToWin);
                 GoalSent = false;

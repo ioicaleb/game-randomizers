@@ -53,15 +53,14 @@ class HouseFlipperWorld(World):
             reg.locations.append(HouseFlipperLocation(self.player, loc_name, loc_id, reg))
 
         menu.connect(t0)
-        t0.connect(t1, rule=lambda state: state.has("Tier 1 Contract Permit", self.player) and state.has("Mop & Window Squeegee", self.player))
-        t1.connect(t2, rule=lambda state: state.has("Tier 2 Contract Permit", self.player) and state.has("Paint Roller", self.player))
-        t2.connect(t3, rule=lambda state: state.has("Tier 3 Contract Permit", self.player) and state.has("Sledgehammer", self.player))
-        t3.connect(t4, rule=lambda state: state.has("Tier 4 Contract Permit", self.player) and state.has("Building & Demolition Tool", self.player))
+        t0.connect(t1, rule=lambda state: state.has("Mop & Window Squeegee", self.player))
+        t1.connect(t2, rule=lambda state: state.has("Paint Roller", self.player))
+        t2.connect(t3, rule=lambda state: state.has("Sledgehammer", self.player))
+        t3.connect(t4, rule=lambda state: state.has("Building & Demolition Tool", self.player))
 
     def create_items(self) -> None:
         pool: List[HouseFlipperItem] = []
-        for k in ("Tier 1 Contract Permit", "Tier 2 Contract Permit", "Tier 3 Contract Permit", "Tier 4 Contract Permit",
-                  "Mop & Window Squeegee", "Paint Roller", "Plaster Trowel", "Sledgehammer", "Building & Demolition Tool"):
+        for k in ("Mop & Window Squeegee", "Paint Roller", "Plaster Trowel", "Sledgehammer", "Building & Demolition Tool"):
             pool.append(self.create_item(k))
         for p in PERKS:
             for _ in range(3):
@@ -79,11 +78,11 @@ class HouseFlipperWorld(World):
         if self.options.goal.value == 2:
             self.multiworld.completion_condition[self.player] = lambda state: all(state.has(f"Deed: {h}", self.player) for h in HOUSES)
         else:
-            self.multiworld.completion_condition[self.player] = lambda state: state.has("Tier 4 Contract Permit", self.player)
+            self.multiworld.completion_condition[self.player] = lambda state: state.can_reach_region("Tier 4 Contracts", self.player)
 
     def fill_slot_data(self) -> Dict[str, Any]:
         return {
             "goal": self.options.goal.value,
-            "net_worth_target": self.options.net_worth_target.value * 100000,
+            "cash_target": self.options.cash_target.value * 100000,
             "contracts_to_win": self.options.contracts_to_win.value,
         }

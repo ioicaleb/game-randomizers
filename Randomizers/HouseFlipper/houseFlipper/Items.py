@@ -4,10 +4,6 @@ class HouseFlipperItem(Item):
     game: str = "House Flipper"
 
 ITEM_TABLE = {
-    "Tier 1 Contract Permit": 20001,
-    "Tier 2 Contract Permit": 20002,
-    "Tier 3 Contract Permit": 20003,
-    "Tier 4 Contract Permit": 20004,
     "Mop & Window Squeegee": 20010,
     "Paint Roller": 20011,
     "Plaster Trowel": 20012,
