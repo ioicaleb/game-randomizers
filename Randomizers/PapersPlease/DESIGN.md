@@ -1,6 +1,6 @@
 # Papers, Please randomizer: design notes
 
-Status: researching. The old branch (`origin/PP`) was a placeholder: it sent the next "shift" check on every save-file
+Status: first build (v0.1), untested in game. The old branch (`origin/PP`) was a placeholder: it sent the next "shift" check on every save-file
 change, and its items did nothing in the game. This is a rebuild.
 
 ## The idea
@@ -74,3 +74,29 @@ The C# keeps Lucas Pope's Haxe structure (`HxObject`, `__hx_` helpers). Game nam
 - Does traveler generation respect a missing tool (no fingerprint forgeries on a day without fingerprints)? The disassembly can't show the dynamic calls. **Test in game:** turn off FINGERPRINT on a day that normally has it and watch the travellers.
 - Read `DayLib` for the default feature set of each day.
 - How facts record each ending and token.
+
+## Build v0.1 (Nov 2026)
+- **BepInEx 6** be.793, IL2CPP, native Linux. Steam launch option: `./run_bepinex.sh %command%`. Loads cleanly (Unity 2020.3.34).
+- **Plugin** (`Plugin/`, .NET 6), Harmony patches:
+  - `Day` constructor: rewrites the tool bits of `featureFlags`, and logs the vanilla flags of every day.
+  - `StoryState.giveUpgrade`: blocks upgrades that haven't been received; a night purchase is a check.
+  - `Budget.addLine`: vouchers set the cost to 0.
+  - `EndScreen` constructor: reports the ending.
+  - A ticker gives received upgrades and credits (`Night/Savings`) and reports tokens (`Night/TokenIds`).
+- **Bridge:** `<game>/BepInEx/config/PapersPleaseAP/state.txt` and `events.txt`. The client is the Launcher's "Papers, Please Client".
+- **Checks (41):**
+  - Report for Duty: Day 2–31
+  - 7 tokens
+  - 4 booth upgrade purchases (desktop set)
+- **Items:**
+  - 7 tools: INSPECT, DETAIN, FINGERPRINT, SEARCH, FILER, CRIMINALS, DENIAL_REASON
+  - 4 booth upgrades
+  - filler: vouchers and Ministry of Labor Bonus (+20 credits)
+- **Goal option:** each of the 19 endings, plus All Tokens. The default is Glory to Arstotzka, mapped to `end:ignore-ezic` (to confirm).
+
+### To confirm in the first test
+- **Feature indices:** assumed in `Feature` declaration order. Check the "vanilla features" log line on day 1 and later days.
+- **Tool choice:** whether every one of the 7 tools is a real tool, and whether the game copes with each arriving early or late.
+- **Token ids:** the format of `Night/TokenIds`.
+- **Day ids:** whether they're 1-based.
+- **Default goal:** whether Glory to Arstotzka really is `ignore-ezic`.
