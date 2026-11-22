@@ -11,3 +11,5 @@ local_paths.json
 memscan_state.*
 snapshot.json
 local.props
+Randomizers/SoT/poptracker/pack/
+*_poptracker.zip
