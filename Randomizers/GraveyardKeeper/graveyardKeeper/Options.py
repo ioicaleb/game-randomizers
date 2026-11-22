@@ -6,11 +6,13 @@ from Options import Choice, PerGameCommonOptions, Range, Toggle
 class Goal(Choice):
     """What you have to do to finish.
     - Scholar: own the Tech Count Goal number of techs (bought or given by the story).
-    - Dungeon Delver: clear dungeon floor 15."""
+    - Dungeon Delver: clear dungeon floor 15.
+    - Story Ending: finish the main story and see the ending credits."""
     display_name = "Goal"
     option_scholar = 0
     option_dungeon_delver = 1
-    default = 0
+    option_story_ending = 2
+    default = 2
 
 
 class TechCountGoal(Range):

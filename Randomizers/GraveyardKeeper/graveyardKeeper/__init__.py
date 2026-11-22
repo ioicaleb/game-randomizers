@@ -112,6 +112,9 @@ class GraveyardKeeperWorld(World):
         if self.options.goal.value == 1:                      # Dungeon Delver
             self.multiworld.completion_condition[self.player] = lambda s: self.has_branches(s, DUNGEON_BRANCHES)
             return
+        if self.options.goal.value == 2:                      # Story Ending: the story runs through every branch
+            self.multiworld.completion_condition[self.player] = lambda s: self.has_branches(s, set(BRANCHES))
+            return
         # Scholar: enough plannable techs must be buyable with the branches you have
         need = min(self.options.tech_count_goal.value, len(self.goal_techs))
         self.tech_goal = need

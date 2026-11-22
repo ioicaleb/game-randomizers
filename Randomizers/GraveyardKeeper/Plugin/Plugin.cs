@@ -5,7 +5,9 @@
 //         something you really have: loading a game never floods the server.
 // Items:  "Tech Branch: X" (20001-20008) unlocks buying techs in that branch (GameSave.CanBuyTech is patched);
 //         tech points (20021-20023) and money (20030-20032) are paid once per seed and slot.
-// Goal:   Scholar = own tech_count_goal techs that are checks; Dungeon Delver = clear floor 15.
+// Goal:   Scholar = own tech_count_goal techs that are checks; Dungeon Delver = clear floor 15;
+//         Story Ending = the ending credits roll (CreditsGUI.OpenScrolling, which only the ending script calls;
+//         the main menu's Credits button uses Open). Remembered in a file, so a disconnect during the credits is fine.
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -62,6 +64,9 @@ namespace GraveyardKeeperArchipelago
             new Harmony("com.ioicaleb.graveyardkeeper.ap").Patch(
                 AccessTools.Method(typeof(GameSave), nameof(GameSave.CanBuyTech)),
                 postfix: new HarmonyMethod(typeof(Plugin), nameof(CanBuyTechPostfix)));
+            new Harmony("com.ioicaleb.graveyardkeeper.ap.ending").Patch(
+                AccessTools.Method(typeof(CreditsGUI), nameof(CreditsGUI.OpenScrolling)),
+                prefix: new HarmonyMethod(typeof(Plugin), nameof(EndingCreditsPrefix)));
             Logger.LogInfo("Graveyard Keeper Archipelago loaded");
         }
 
@@ -72,6 +77,28 @@ namespace GraveyardKeeperArchipelago
             if (BranchOfTech.TryGetValue(tech_id, out int branch) && !OpenBranches.Contains(branch)) __result = false;
         }
 
+        // The story ending: the ending script stops the game and rolls the credits with OpenScrolling.
+        static string EndingPath => Path.Combine(Paths.ConfigPath, $"GraveyardKeeperAP_{_seed}_{_slot}_ending.txt");
+        static bool _endingReached;
+
+        static void EndingCreditsPrefix()
+        {
+            _endingReached = true;
+            try { File.WriteAllText(EndingPath, "ending reached"); } catch { }
+            Debug.Log("[GK AP] Story ending reached");
+        }
+
+        static void SendStoryGoalIfDone()
+        {
+            int goal;
+            lock (Lock) goal = _goal;
+            if (goal != 2 || _goalSent) return;
+            if (!_endingReached) { try { _endingReached = File.Exists(EndingPath); } catch { } }
+            if (!_endingReached) return;
+            _goalSent = true;
+            Outgoing.Enqueue("[{\"cmd\":\"StatusUpdate\",\"status\":30}]");
+        }
+
         // called once a frame by the overlay (a DontDestroyOnLoad object, so it survives scene changes)
         public static void Tick()
         {
@@ -79,6 +106,7 @@ namespace GraveyardKeeperArchipelago
             _nextScan = Time.unscaledTime + 1f;
             if (!Connected) return;
             RebuildFromServer();
+            SendStoryGoalIfDone();          // before the game-started check: the ending stops the game
             var game = MainGame.me;
             if (!MainGame.game_started || game == null || game.save == null || game.player == null) return;
             try
@@ -160,8 +188,10 @@ namespace GraveyardKeeperArchipelago
 
             int goal, techGoal;
             lock (Lock) { goal = _goal; techGoal = _techGoal; }
-            bool won = goal == 1 ? cleared >= DungeonFloors : owned >= techGoal;
-            Status = (goal == 1 ? $"Goal: dungeon floor {cleared}/{DungeonFloors}" : $"Goal: {owned}/{techGoal} techs")
+            bool won = goal == 1 ? cleared >= DungeonFloors : goal == 0 && owned >= techGoal;
+            Status = (goal == 1 ? $"Goal: dungeon floor {cleared}/{DungeonFloors}"
+                      : goal == 2 ? "Goal: reach the story ending"
+                      : $"Goal: {owned}/{techGoal} techs")
                      + $" | branches open: {string.Join(", ", OpenBranches.OrderBy(b => b))}";
             if (won && !_goalSent)
             {
@@ -181,6 +211,7 @@ namespace GraveyardKeeperArchipelago
                 {
                     Connected = true;
                     _goalSent = false;
+                    _endingReached = false;
                     Sent.Clear();
                     ServerChecked.Clear(); SeedLocations.Clear(); Received.Clear();
                     foreach (var l in p["checked_locations"] ?? new JArray()) { ServerChecked.Add((long)l); SeedLocations.Add((long)l); }

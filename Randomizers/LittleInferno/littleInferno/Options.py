@@ -13,7 +13,7 @@ class VictoryGoal(Choice):
     option_all_combos = 1
     option_burn_all_items = 2
     option_end_of_game = 3
-    default = 0
+    default = 3
 
 
 class IncludeCombos(Toggle):
