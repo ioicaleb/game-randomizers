@@ -40,3 +40,26 @@ so it never did anything. The probe mod (`UE4SSMod/GroundedProbe`) reads what ca
 - every quest row name in the three quest tables and the achievements table (via `DataTableFunctionLibrary.GetDataTableRowNames`)
 - every boss arena with its key item and state
 - live: quests and objectives completed and bosses beaten
+
+## Probe run (2026-11-22, overnight test)
+- **All six probe hooks register,** including the native `/Script/Maine` functions.
+- **Boss arenas (key item):**
+  - Hedge `BP_BossManager_2`: `BossKeyBroodmother`
+  - Haze: `BossKeyIBM` (Infected Broodmother)
+  - Mantis arena: `BossKeyMantis`
+  - Junkyard: `BossKeyWaspQueen`
+  - HazeLab, Undershed (Mant), Black Anthill (ARC-R MKII) and Upper Pond (Schmector): no key item
+- **Goals come from achievements.** `UAchievementsComponent.Achievements` lists `AchievementName = LastKnownStatValue`; a goal is met when its value is ≥ 1.
+  - Story ending: `WinGame`
+  - Bosses: `KillBroodmother`, `KillInfectedBroodmother`, `KillMantis`, `KillWaspQueen`, `KillMant`, `KillDirector`
+  - Ant queens: `DealWithAntQueens`
+  - Labs: `HedgeLab`, `PondLab`, `BlackAntHillLab`
+  - Canister: `PlugHazeCanister`
+  - Story steps: `FindWendell`, `RescueBurgL`, `CompleteJavamatic`, `CompleteMIXRs`, `ActivateREMIXR`
+  - Big goals: `CompleteAllBURGLQuests`, `100PercentGame`, `BeatNewGamePlus`
+  - Others (possible checks): `AnalyzeResources`, `DiscoverSites`, `Brainpower10`, `PurchaseUpgrade`, `ObtainMutation`, `TameABug`, and more
+- **Quest-table listing failed:** `GetDataTableRowNames`' out array isn't returned as a TArray in the out table. Not needed now that achievements cover the goals.
+- **The darkness bug is UE4SS itself.**
+  - The world is black while running and draws normally while paused, with the bundled UE4SS mods off, and with `HookGameViewportClientTick`, `HookAActorTick` and `HookEngineTick` off.
+  - Without UE4SS (`dwmapi.dll` renamed) the game renders normally.
+  - Next to try: another UE4SS version (this is v4.0.0), or the remaining hook settings. Until it's fixed, Grounded can't be played with the mod.
