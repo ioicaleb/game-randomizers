@@ -4,7 +4,7 @@ Status: rebuilding from the UE4SS dump (Nov 2026). The old mod hooked eight func
 so it never did anything. The probe mod (`UE4SSMod/GroundedProbe`) reads what can only be read from the running game.
 
 ## Goals (one option; the normal ending is the default)
-- **Story ending** (default): finish the main story (the last quest in `Table_Quests_CritPath`; to confirm with the probe).
+- **Story ending** (default): finish the main story. `UAchievementsComponent.OnGameWon()` fires at the ending, which is the cleanest signal; to confirm with the probe.
 - **One goal per special boss.** The probe confirms each boss's name from its key item. Arenas in the world:
 
   | Boss manager | Where | Likely boss |
@@ -19,6 +19,7 @@ so it never did anything. The probe mod (`UE4SSMod/GroundedProbe`) reads what ca
   | `BP_BossManager_Schmector` | Upper Pond | Director Schmector |
 
 - **All special bosses.**
+- **All three ant queens dealt with** (befriended or killed). The game tracks this itself as the achievement stat `AllAntQueensDealtWith_Party`, readable from `UAchievementsComponent.Achievements` (`AchievementName`, `LastKnownStatValue`).
 - **Shorter goals:**
   - finish a chosen lab (one choice per lab)
   - seal the haze canister

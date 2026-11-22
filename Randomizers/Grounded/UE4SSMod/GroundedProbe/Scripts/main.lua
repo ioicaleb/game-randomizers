@@ -63,10 +63,28 @@ local function dump_bosses()
     end
 end
 
+-- every achievement with its current stat value (the ant queens one counts queens befriended or killed)
+local function dump_achievements()
+    for _, comp in ipairs(FindAllOf("AchievementsComponent") or {}) do
+        try("achievements", function()
+            local parts = {}
+            comp.Achievements:ForEach(function(_, a)
+                a = get(a)
+                local name = "?"
+                pcall(function() name = a.AchievementName.Name:ToString() end)
+                if name == "?" then pcall(function() name = str(a.AchievementName) end) end
+                parts[#parts + 1] = name .. "=" .. str(a.LastKnownStatValue)
+            end)
+            log("ACHIEVEMENTS " .. comp:GetFullName() .. ": " .. table.concat(parts, ", "))
+        end)
+    end
+end
+
 local function snapshot(reason)
     log("==== SNAPSHOT (" .. reason .. ") " .. os.date())
     dump_tables()
     dump_bosses()
+    dump_achievements()
     log("==== END")
 end
 
@@ -80,6 +98,12 @@ local HOOKS = {
     end,
     ["/Script/Maine.QuestManagerComponent:MulticastStartQuest"] = function(ctx, handle)
         log("QUEST start " .. str(get(handle).RowName))
+    end,
+    ["/Script/Maine.AchievementsComponent:OnGameWon"] = function(ctx)
+        log("GAME WON")
+    end,
+    ["/Script/Maine.AchievementsComponent:OnPlayerStatChanged"] = function(ctx, stat, value)
+        log("STAT " .. str(stat) .. " = " .. str(value))
     end,
     ["/Script/Maine.BossManager:OnEncounterComplete"] = function(ctx)
         log("BOSS complete " .. get(ctx):GetFullName())
