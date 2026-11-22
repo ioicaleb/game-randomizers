@@ -59,7 +59,9 @@ so it never did anything. The probe mod (`UE4SSMod/GroundedProbe`) reads what ca
   - Big goals: `CompleteAllBURGLQuests`, `100PercentGame`, `BeatNewGamePlus`
   - Others (possible checks): `AnalyzeResources`, `DiscoverSites`, `Brainpower10`, `PurchaseUpgrade`, `ObtainMutation`, `TameABug`, and more
 - **Quest-table listing failed:** `GetDataTableRowNames`' out array isn't returned as a TArray in the out table. Not needed now that achievements cover the goals.
-- **The darkness bug is UE4SS itself.**
-  - The world is black while running and draws normally while paused, with the bundled UE4SS mods off, and with `HookGameViewportClientTick`, `HookAActorTick` and `HookEngineTick` off.
-  - Without UE4SS (`dwmapi.dll` renamed) the game renders normally.
-  - Next to try: another UE4SS version (this is v4.0.0), or the remaining hook settings. Until it's fixed, Grounded can't be played with the mod.
+- **The darkness is UE4SS's `HookInitGameState` hook. Fix: set `HookInitGameState = 0` in `ue4ss/UE4SS-settings.ini`.**
+  - Symptom: the world and HUD are black while running (the game still renders at 120 FPS and `stat fps` text shows). The world draws normally while paused.
+  - Not the cause: auto-exposure, camera fades, cinematics or HUD widgets.
+  - Bisected on 2026-11-22 with UE4SS v4.0.0-14 (experimental). Every hook off: fine. Every hook on except `HookInitGameState`: fine, with the bundled mods and GroundedProbe running. `HookInitGameState` (with `HookLoadMap`) on: black.
+  - UE4SS v3.0.1 crashes Grounded about 30 s after the window opens, so stay on 4.x.
+  - The mod must not use `RegisterInitGameStatePreHook`/`PostHook`; detect the world through `LoadMap`, `BeginPlay` or polling instead (GroundedProbe already does).
