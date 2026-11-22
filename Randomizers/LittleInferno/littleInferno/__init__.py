@@ -3,7 +3,7 @@ from BaseClasses import Region, ItemClassification, Tutorial
 from worlds.AutoWorld import World, WebWorld
 from .Options import LittleInfernoOptions, VictoryGoal
 from .Items import LittleInfernoItem, ITEM_TABLE
-from .Locations import LittleInfernoLocation, LOCATION_TABLE
+from .Locations import COMBO_BASE, LOCATION_TABLE, LittleInfernoLocation, catalog_of
 
 FILLERS = ["Tomorrow Bucks (+$50)", "Tomorrow Bucks (+$150)", "Order Form Stamps (+5)"]
 
@@ -43,11 +43,12 @@ class LittleInfernoWorld(World):
         self.multiworld.regions.extend([menu] + cat_regions + [all_open])
 
         for loc_name, loc_id in LOCATION_TABLE.items():
-            if loc_name.startswith("Catalog "):
-                reg = cat_regions[int(loc_name.split()[1]) - 1]
-            elif self.options.include_combos and loc_name.startswith("Combo "):
+            cat = catalog_of(loc_id)
+            if cat:
+                reg = cat_regions[cat - 1]
+            elif self.options.include_combos:
                 # most combos mix items from several catalogs, so only the first few count as early checks
-                reg = cat_regions[0] if loc_id - 11000 < 5 else all_open
+                reg = cat_regions[0] if loc_id - COMBO_BASE < 5 else all_open
             else:
                 continue
             reg.locations.append(LittleInfernoLocation(self.player, loc_name, loc_id, reg))
