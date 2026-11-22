@@ -5,14 +5,18 @@ from Options import Choice, Toggle, PerGameCommonOptions
 class Goal(Choice):
     """What you have to do to finish.
     Save South Park: finish the story (the game's real ending). The default.
-    Story Day 1: finish the first day (win back the Stick of Truth).
-    Story Day 2: finish the second day (destroy the school).
-    Story Recruit Girls: recruit the girls (finish their clinic quest)."""
+    Win Back the Stick: finish the first day by taking the Stick of Truth back.
+    Destroy the School: finish the second day by destroying the school.
+    Recruit the Girls: win the girls over by finishing their clinic quest."""
     display_name = "Goal"
     option_save_south_park = 0
-    option_story_day_1 = 1
-    option_story_day_2 = 2
-    option_story_recruit_girls = 3
+    option_win_back_the_stick = 1
+    option_destroy_the_school = 2
+    option_recruit_the_girls = 3
+    # the old names still work in existing YAML files
+    alias_story_day_1 = 1
+    alias_story_day_2 = 2
+    alias_story_recruit_girls = 3
     default = 0
 
 

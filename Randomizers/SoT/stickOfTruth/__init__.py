@@ -23,9 +23,9 @@ SPHERE_LEVEL = {0: 4, 1: 9, 2: 14}
 # Flags checked against real saves: each is set exactly in the saves that are past that point in the story.
 STORY_GOALS = {
     "save_south_park": ("Save South Park", 2, {"0_b_awinnerisyou": 1}),
-    "story_day_1": ("Day 1: Win Back the Stick of Truth", 0, {"10202_b_stick_victory": 1}),
-    "story_day_2": ("Day 2: Destroy the School", 1, {"107_b_school_destroyed": 1}),
-    "story_recruit_girls": ("Recruit the Girls", 1, {"118_b_clinic_completed": 1, "118_n_girls_stage": 11}),
+    "win_back_the_stick": ("Win Back the Stick of Truth", 0, {"10202_b_stick_victory": 1}),
+    "destroy_the_school": ("Destroy the School", 1, {"107_b_school_destroyed": 1}),
+    "recruit_the_girls": ("Recruit the Girls", 1, {"118_b_clinic_completed": 1, "118_n_girls_stage": 11}),
 }
 
 
