@@ -56,6 +56,17 @@ To verify: category 1 item 2 is named `TEMP` but appears in 17 records, so the t
 5. Draft the item and check lists for review.
 6. Build the world and BizHawk client.
 
+## Live memory research (2026-11-23)
+
+- BizHawk runs headless under a virtual display, from a copy of the install, so testing doesn't touch the real setup.
+- `TreasureInfo.dat`'s 0x470-byte room index is loaded at `0x020C9400`. Its address is stored at `0x020C204C`, in a table
+  of loaded file pointers that starts around `0x020C2034`. The sizes just before it are `0x2FEC`, `0x470` and `0x54`.
+- The block flag array is **not found yet**. These did not find it:
+  - Static search of the Main RAM snapshot, in ARM and Thumb, for a 12-byte record loop that calls a bit-test function.
+    The code may be in an overlay that wasn't loaded in that snapshot (taken in Peach's Castle).
+  - A bus-read callback on all reads, or on all 284 index entries: both are too slow to finish under melonDS.
+- **Next:** take a save state beside a real item block, hit it, and diff Main RAM. One known block identifies the array.
+
 ## Which blocks are checks
 
 Decided 2026-11-22: blocks that give items are checks. Coin blocks are never checks and keep paying coins as normal.
