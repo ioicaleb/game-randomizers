@@ -28,6 +28,7 @@ namespace ShadowsOverLoathingArchipelago
 
         static readonly object Lock = new object();
         public static bool Connected;
+        public static volatile bool Refused;
         static string _seed = "", _slot = "";
         static readonly List<long> Received = new List<long>();
         static readonly HashSet<long> ServerChecked = new HashSet<long>();
@@ -199,6 +200,7 @@ namespace ShadowsOverLoathingArchipelago
                     foreach (var it in MiniJson.Arr(MiniJson.Get(p, "items"))) Received.Add(MiniJson.Long(MiniJson.Get(MiniJson.Obj(it), "item")));
                 }
             }
+            if (cmd == "ConnectionRefused") Refused = true;
             if (cmd == "ConnectionRefused") Status = "Refused: " + string.Join(", ", MiniJson.Arr(MiniJson.Get(p, "errors")).Select(e => MiniJson.Text(e)));
         }
 
@@ -230,16 +232,39 @@ namespace ShadowsOverLoathingArchipelago
                 _ = Connect(_url, _slot, _pass);
         }
 
+        // Keeps the connection alive: tries wss then ws when no scheme is given, and retries until refused or replaced.
+        int _generation;
+
         async Task Connect(string url, string slot, string pass)
         {
+            if (string.IsNullOrWhiteSpace(slot)) { Plugin.Status = "Enter your slot name first."; return; }
+            int generation = ++_generation;
+            Plugin.Refused = false;
+            string[] urls = url.Contains("://") ? new[] { url } : new[] { "wss://" + url, "ws://" + url };
+            int attempt = 0, wait = 2;
+            while (generation == _generation && !Plugin.Refused)
+            {
+                await RunSession(urls[attempt % urls.Length], slot, pass);
+                if (generation != _generation) return;
+                bool hadLogin = Plugin.Connected;
+                Plugin.Connected = false;
+                if (Plugin.Refused) return;
+                if (hadLogin) wait = 2; else attempt++;
+                Plugin.Status = $"Connection lost. Retrying in {wait}s...";
+                await Task.Delay(wait * 1000);
+                wait = Math.Min(wait * 2, 30);
+            }
+        }
+
+        async Task RunSession(string url, string slot, string pass)
+        {
+            ClientWebSocket ws = null;
             try
             {
-                if (string.IsNullOrWhiteSpace(slot)) { Plugin.Status = "Enter your slot name first."; return; }
                 Plugin.Status = "Connecting...";
                 Plugin.Connected = false;
                 try { _ws?.Abort(); } catch { }
-                if (!url.StartsWith("ws://") && !url.StartsWith("wss://")) url = "ws://" + url;
-                var ws = _ws = new ClientWebSocket();
+                ws = _ws = new ClientWebSocket();
                 await ws.ConnectAsync(new Uri(url), CancellationToken.None);
                 Plugin.SetSlot(slot);
                 string connect = "[{\"cmd\":\"Connect\",\"password\":" + MiniJson.Quote(pass) + ",\"game\":\"Shadows Over Loathing\",\"name\":"
@@ -257,7 +282,7 @@ namespace ShadowsOverLoathingArchipelago
                 });
 
                 var buf = new byte[1 << 16];
-                while (ws.State == WebSocketState.Open)
+                while (ws.State == WebSocketState.Open && !Plugin.Refused)
                 {
                     var sb = new StringBuilder();
                     WebSocketReceiveResult res;
@@ -270,10 +295,10 @@ namespace ShadowsOverLoathingArchipelago
                     foreach (var p in MiniJson.Arr(MiniJson.Parse(sb.ToString())).OfType<Dictionary<string, object>>()) Plugin.HandlePacket(p);
                     if (Plugin.Connected && Plugin.Status.StartsWith("Connecting")) Plugin.Status = "Connected as " + slot + ". Load your game.";
                 }
-                Plugin.Connected = false;
-                Plugin.Status = "Disconnected";
+                try { ws.Abort(); } catch { }
+                if (!Plugin.Refused) Plugin.Status = "Disconnected";
             }
-            catch (Exception ex) { Plugin.Connected = false; Plugin.Status = "Error: " + ex.Message; }
+            catch (Exception ex) { Plugin.Status = "Error: " + ex.Message; }
         }
 
         static Task Send(ClientWebSocket ws, string msg) =>

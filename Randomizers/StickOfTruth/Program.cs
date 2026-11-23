@@ -184,7 +184,7 @@ namespace SoT
             Console.WriteLine($"Loaded {unlockByItemId.Count} deliverable unlocks.");
 
             // Seed diagnostics: lets you see at a glance whether you are connected to a NEW multiworld.
-            // Goal: story variables in the save that must all reach a value (see STORY_GOALS in stickOfTruth/__init__.py).
+            // Goal: story variables in the save that must all reach a value (see STORY_GOALS in stickoftruth/__init__.py).
             string goalName = success.SlotData.TryGetValue("goal", out object? goalObj) ? goalObj?.ToString() ?? "save_south_park" : "save_south_park";
             var goalFlags = new Dictionary<string, float>();
             if (success.SlotData.TryGetValue("goal_flags", out object? rawGoal) && rawGoal is JObject goalJ)
@@ -269,11 +269,18 @@ namespace SoT
             int processedReceivedCount = 0;
             bool goalSent = false;
 
-            session.Items.ItemReceived += (ReceivedItemsHelper helper) =>
+            var checkedLocationsRef = new HashSet<long>();
+            int sessionItemIndex = 0;       // a reconnect replays the whole list: skip what was already delivered
+            bool connectionLost = false;
+            DateTime nextReconnect = DateTime.MinValue;
+
+            void OnItemsReceived(ReceivedItemsHelper helper)
             {
-                while (helper.Index > processedReceivedCount)
+                while (helper.Index > sessionItemIndex)
                 {
                     ItemInfo item = helper.DequeueItem();
+                    sessionItemIndex++;
+                    if (sessionItemIndex <= processedReceivedCount) continue;
                     processedReceivedCount++;
                     string itemName = item.ItemName;
                     Console.WriteLine($"[AP ITEM RECEIVED] {itemName} (ID {item.ItemId}) from Player #{item.Player}");
@@ -288,7 +295,51 @@ namespace SoT
                         lock (pendingFriendUnlocks) pendingFriendUnlocks.Enqueue(fId);
                     }
                 }
-            };
+            }
+            session.Items.ItemReceived += OnItemsReceived;
+            session.Socket.SocketClosed += _ => connectionLost = true;
+
+            void SendCheck(long locationId)
+            {
+                if (connectionLost) return;     // kept in checkedLocations and sent after reconnecting
+                try { session.Locations.CompleteLocationChecks(locationId); }
+                catch (Exception) { connectionLost = true; }
+            }
+
+            void TryReconnect()
+            {
+                Console.WriteLine($"[RECONNECT] Connection lost. Trying {host}:{port}...");
+                var next = ArchipelagoSessionFactory.CreateSession(host, port);
+                sessionItemIndex = 0;
+                next.Items.ItemReceived += OnItemsReceived;
+                LoginResult result;
+                try
+                {
+                    result = next.TryConnectAndLogin("South Park: The Stick of Truth", slotName,
+                        ItemsHandlingFlags.AllItems, password: password);
+                }
+                catch (Exception ex) { result = new LoginFailure(ex.Message); }
+                if (!result.Successful)
+                {
+                    Console.WriteLine($"[RECONNECT] Failed: {string.Join(", ", ((LoginFailure)result).Errors)}");
+                    nextReconnect = DateTime.UtcNow.AddSeconds(10);
+                    return;
+                }
+                if (next.RoomState.Seed != seedFromRoom)
+                {
+                    Console.WriteLine("[RECONNECT] That server is hosting a different seed. Restart this client for it.");
+                    _ = next.Socket.DisconnectAsync();
+                    nextReconnect = DateTime.UtcNow.AddSeconds(30);
+                    return;
+                }
+                session = next;
+                session.Socket.SocketClosed += _ => connectionLost = true;
+                connectionLost = false;
+                var offline = checkedLocationsRef.Except(session.Locations.AllLocationsChecked).ToArray();
+                if (offline.Length > 0) session.Locations.CompleteLocationChecks(offline);
+                if (goalSent) session.SetGoalAchieved();
+                Console.WriteLine($"[RECONNECT] Back online. Sent {offline.Length} check(s) made while offline.");
+            }
 
             Console.WriteLine("\nPatch applied! Launch South Park: The Stick of Truth from Steam now.");
             Console.WriteLine("Waiting for game process to start...");
@@ -302,7 +353,8 @@ namespace SoT
 
             Console.WriteLine($"[LOCKED ON] Game Engine PID: {gamePid} — Multiworld Sync Active! (Press Ctrl+C to exit)\n");
 
-            var checkedLocations = new HashSet<long>(session.Locations.AllLocationsChecked);
+            var checkedLocations = checkedLocationsRef;
+            checkedLocations.UnionWith(session.Locations.AllLocationsChecked);
             var seenFriendHashes = new HashSet<uint>();
             var seenBagHashes = new HashSet<uint>();
 
@@ -389,7 +441,7 @@ namespace SoT
                                     {
                                         goalSent = true;
                                         Console.WriteLine($"[GOAL] {goalName.Replace('_', ' ')} reached - reporting completion!");
-                                        session.SetGoalAchieved();
+                                        if (!connectionLost) session.SetGoalAchieved();
                                     }
                                 }
                                 foreach (var (h, qty) in owned)
@@ -400,7 +452,7 @@ namespace SoT
                                         if (checkedLocations.Add(locId))
                                         {
                                             Console.WriteLine($"[SEND CHECK] Loot 0x{h:X8} qty {qty} -> Location ID {locId}");
-                                            session.Locations.CompleteLocationChecks(locId);
+                                            SendCheck(locId);
                                         }
                                     }
                                 }
@@ -426,7 +478,7 @@ namespace SoT
                     if (checkedLocations.Add(locId))
                     {
                         Console.WriteLine($"[SEND CHECK] Friend Request Unlocked: {fId} -> Location ID {locId}");
-                        session.Locations.CompleteLocationChecks(locId);
+                        SendCheck(locId);
                     }
                 }
 
@@ -443,7 +495,7 @@ namespace SoT
                     if (checkedLocations.Add(uLoc))
                     {
                         Console.WriteLine($"[SEND CHECK] Unlock 0x{th:X8} obtained in-game -> Location ID {uLoc}");
-                        session.Locations.CompleteLocationChecks(uLoc);
+                        SendCheck(uLoc);
                     }
                 }
 
@@ -471,10 +523,11 @@ namespace SoT
                         }
                     }
                 }
+                if (connectionLost && DateTime.UtcNow >= nextReconnect) TryReconnect();
                 Thread.Sleep(500);
             }
             Console.WriteLine("\nGame closed. Disconnecting from Archipelago...");
-            await session.Socket.DisconnectAsync();
+            if (!connectionLost) await session.Socket.DisconnectAsync();
         }
 
         /// <summary>

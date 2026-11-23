@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Game Dev Tycoon helpers.
 
-    python3 build.py              # sync archipelago.js's item/location tables from gameDevTycoon/
+    python3 build.py              # sync archipelago.js's item/location tables from gamedevtycoon/
     python3 build.py --install    # ...and copy the mod into the game's mods folder
 
 The .apworld itself is built by ../../build_apworlds.py (which also runs the sync).
@@ -10,7 +10,7 @@ The game is found through Steam's library list; set GDT_GAME_DIR to override.
 import json, os, re, shutil, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-WORLD = os.path.join(HERE, "gameDevTycoon")
+WORLD = os.path.join(HERE, "gamedevtycoon")
 MOD = os.path.join(HERE, "GDT_Archipelago")
 
 

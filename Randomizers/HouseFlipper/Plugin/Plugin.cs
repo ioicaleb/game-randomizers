@@ -21,7 +21,7 @@ namespace HouseFlipperArchipelago
     [BepInPlugin("com.sotrando.houseflipper.ap", "House Flipper Archipelago", "2.4.0")]
     public class Plugin : BaseUnityPlugin
     {
-        // ---- location ids (must match houseFlipper/Locations.py) ----
+        // ---- location ids (must match houseflipper/Locations.py) ----
         const long ContractBase = 10000, FullCompleteBase = 10100, PerkBase = 10200;
         const int ContractCount = 20, PerkCheckCount = 20;
         const long DeedBase = 20070; const int DeedCount = 20;
@@ -627,17 +627,45 @@ namespace HouseFlipperArchipelago
             }
             else if (Regex.IsMatch(pkt, "\"cmd\"\\s*:\\s*\"ConnectionRefused\""))
             {
+                _refused = true;
                 _status = "Refused: " + Regex.Match(pkt, "\"errors\"\\s*:\\s*\\[([^\\]]*)\\]").Groups[1].Value;
             }
         }
 
+        // Keeps the connection alive: tries wss then ws when no scheme is given, and retries until refused or replaced.
+        private int _generation;
+        private volatile bool _refused;
+        private ClientWebSocket _ws;
+
         private async Task ConnectLoopAsync(string url, string slot, string pass)
         {
+            int generation = ++_generation;
+            _refused = false;
+            Connected = false;
+            try { _ws?.Abort(); } catch { }
+            string[] urls = url.Contains("://") ? new[] { url } : new[] { "wss://" + url, "ws://" + url };
+            int attempt = 0, wait = 2;
+            while (generation == _generation && !_refused)
+            {
+                await RunSessionAsync(urls[attempt % urls.Length], slot, pass);
+                if (generation != _generation) return;
+                bool hadLogin = Connected;
+                Connected = false;
+                if (_refused) return;
+                if (hadLogin) wait = 2; else attempt++;
+                _status = $"Connection lost. Retrying in {wait}s...";
+                await Task.Delay(wait * 1000);
+                wait = Math.Min(wait * 2, 30);
+            }
+        }
+
+        private async Task RunSessionAsync(string url, string slot, string pass)
+        {
+            ClientWebSocket ws = null;
             try
             {
                 _status = "Connecting...";
-                if (!url.StartsWith("ws://") && !url.StartsWith("wss://")) url = "ws://" + url;
-                var ws = new ClientWebSocket();
+                ws = _ws = new ClientWebSocket();
                 await ws.ConnectAsync(new Uri(url), CancellationToken.None);
                 string pkt = "[{\"cmd\":\"Connect\",\"password\":\"" + JsonEscape(pass) + "\",\"game\":\"House Flipper\",\"name\":\"" + JsonEscape(slot) +
                              "\",\"uuid\":\"hf-ap-" + JsonEscape(slot) + "\",\"version\":{\"major\":0,\"minor\":6,\"build\":0,\"class\":\"Version\"},\"items_handling\":7,\"tags\":[\"AP\"],\"slot_data\":true}]";
@@ -654,7 +682,7 @@ namespace HouseFlipperArchipelago
                 });
 
                 var buf = new byte[65536];
-                while (ws.State == WebSocketState.Open)
+                while (ws.State == WebSocketState.Open && !_refused)
                 {
                     var bytes = new List<byte>();
                     WebSocketReceiveResult res;
@@ -666,10 +694,10 @@ namespace HouseFlipperArchipelago
                     string raw = Encoding.UTF8.GetString(bytes.ToArray());   // decode whole message (multi-byte chars can span frames)
                     foreach (var p in SplitPackets(raw)) HandlePacket(p, slot);
                 }
-                Connected = false;
-                _status = "Disconnected";
+                try { ws.Abort(); } catch { }
+                if (!_refused) _status = "Disconnected";
             }
-            catch (Exception ex) { Connected = false; _status = "Err: " + ex.Message; }
+            catch (Exception ex) { _status = "Err: " + ex.Message; }
         }
     }
 }

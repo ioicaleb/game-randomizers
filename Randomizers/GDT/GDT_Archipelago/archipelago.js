@@ -3,7 +3,7 @@
     // ---------------------------------------------------------------------------------------------
     // Game Dev Tycoon <-> Archipelago client.
     // Everything this mod needs lives in this one file: the mod loader only loads package.json "main".
-    // ITEM_NAMES and LOCATION_IDS are rewritten from gameDevTycoon/Items.py and gameDevTycoon/Locations.py by ../build.py,
+    // ITEM_NAMES and LOCATION_IDS are rewritten from gamedevtycoon/Items.py and gamedevtycoon/Locations.py by ../build.py,
     // so the two sides can't drift apart. Don't edit those two lines by hand.
     // ---------------------------------------------------------------------------------------------
     var ITEM_NAMES = {"20000": "Genre: Action", "20001": "Genre: RPG", "20002": "Genre: Simulation", "20003": "Genre: Strategy", "20004": "Genre: Casual", "20005": "Genre: Adventure", "20010": "Topic: Sports", "20011": "Topic: Military", "20012": "Topic: Medieval", "20013": "Topic: Space", "20014": "Topic: Racing", "20015": "Topic: Fantasy", "20016": "Topic: Pirate", "20017": "Topic: Sci-Fi", "20018": "Topic: Airplane", "20019": "Topic: Dungeon", "20020": "Topic: Martial Arts", "20021": "Topic: History", "20022": "Topic: Horror", "20023": "Topic: Business", "20024": "Topic: Transport", "20025": "Topic: Comedy", "20026": "Topic: Ninja", "20027": "Topic: Romance", "20028": "Topic: Movies", "20029": "Topic: Spy", "20030": "Topic: Detective", "20031": "Topic: Cyberpunk", "20032": "Topic: UFO", "20033": "Topic: Hospital", "20034": "Topic: Evolution", "20035": "Topic: Time Travel", "20036": "Topic: Life", "20037": "Topic: Virtual Pet", "20038": "Topic: Vocabulary", "20039": "Topic: Hunting", "20040": "Topic: Law", "20041": "Topic: Game Dev", "20042": "Topic: City", "20043": "Topic: School", "20044": "Topic: Fashion", "20045": "Topic: Zombies", "20046": "Topic: Hacking", "20047": "Topic: Government", "20048": "Topic: Prison", "20049": "Topic: Surgery", "20050": "Topic: Rhythm", "20051": "Topic: Superheroes", "20052": "Topic: Post Apocalyptic", "20053": "Topic: Alternate History", "20054": "Topic: Vampire", "20055": "Topic: Werewolf", "20056": "Topic: Aliens", "20057": "Topic: Wild West", "20058": "Topic: Cooking", "20059": "Topic: Farming", "20060": "Topic: Crime", "20061": "Topic: Disasters", "20062": "Topic: Assassin", "20063": "Topic: Thief", "20064": "Topic: Colonization", "20065": "Topic: Construction", "20066": "Topic: Mythology", "20067": "Topic: Abstract", "20068": "Topic: Mad Science", "20069": "Topic: Extreme Sports", "20070": "Topic: Dystopian", "20071": "Topic: Expedition", "20072": "Topic: Technology", "20100": "Platform: TES", "20101": "Platform: Master V", "20102": "Platform: Gameling", "20103": "Platform: Vena Gear", "20104": "Platform: Vena Oasis", "20105": "Platform: Super TES", "20106": "Platform: PlaySystem", "20107": "Platform: TES 64", "20108": "Platform: Dreamvast", "20109": "Platform: PlaySystem 2", "20110": "Platform: mBox", "20111": "Platform: Game Sphere", "20112": "Platform: GS", "20113": "Platform: PPS", "20114": "Platform: mBox 360", "20115": "Platform: PlaySystem 3", "20116": "Platform: Nuu", "20117": "Platform: grPhone", "20118": "Platform: grPad", "20119": "Platform: mPad", "20120": "Platform: Wuu", "20121": "Platform: OYA", "20122": "Platform: mBox One", "20123": "Platform: PlaySystem 4", "20150": "Progressive Office Upgrade", "20151": "Progressive Staff License", "20160": "Investor Cash Grant (+$250K)", "20161": "Research Bundle (+25 RP)", "20162": "Hype Campaign (+50 Hype)", "20163": "Staff Design Training (+100 Design)", "20164": "Staff Tech Workshop (+100 Tech)", "20165": "Staff Speed Bootcamp (+100 Speed)", "20166": "Staff Research Seminar (+100 Research)", "20200": "2D Graphics V2", "20201": "2D Graphics V3", "20202": "3D Graphics V1", "20203": "3D Graphics V2", "20204": "3D Graphics V3", "20205": "3D Graphics V4", "20206": "3D Graphics V5", "20207": "Mono Sound", "20208": "Stereo Sound", "20209": "Surround Sound", "20210": "Soundtrack", "20211": "Savegame", "20212": "Simple Cutscenes", "20213": "Advanced Cutscenes", "20214": "Full Motion Video", "20215": "Simple A.I.", "20216": "A.I. Companions", "20217": "Self-learning A.I.", "20218": "Linear Story", "20219": "Branching Story", "20220": "Open World", "20221": "Basic Physics", "20222": "Advanced Physics", "20223": "Multiplayer", "20224": "Online Play", "20225": "Cooperative Play", "20226": "Day/Night Cycle", "20227": "Realistic Weather", "20228": "Mod Support", "20229": "Visorius VR Support", "20400": "Retire Platform: TES", "20401": "Retire Platform: Master V", "20402": "Retire Platform: Gameling", "20403": "Retire Platform: Vena Gear", "20404": "Retire Platform: Vena Oasis", "20405": "Retire Platform: Super TES", "20406": "Retire Platform: PlaySystem", "20407": "Retire Platform: TES 64", "20408": "Retire Platform: Dreamvast", "20409": "Retire Platform: PlaySystem 2", "20410": "Retire Platform: mBox", "20411": "Retire Platform: Game Sphere", "20412": "Retire Platform: GS", "20413": "Retire Platform: PPS", "20414": "Retire Platform: mBox 360", "20415": "Retire Platform: PlaySystem 3", "20416": "Retire Platform: Nuu", "20417": "Retire Platform: grPhone", "20418": "Retire Platform: grPad", "20419": "Retire Platform: mPad", "20420": "Retire Platform: Wuu", "20421": "Retire Platform: OYA", "20422": "Retire Platform: mBox One", "20423": "Retire Platform: PlaySystem 4", "20500": "Modded Topic 1", "20501": "Modded Topic 2", "20502": "Modded Topic 3", "20503": "Modded Topic 4", "20504": "Modded Topic 5", "20505": "Modded Topic 6", "20506": "Modded Topic 7", "20507": "Modded Topic 8", "20508": "Modded Topic 9", "20509": "Modded Topic 10", "20510": "Modded Topic 11", "20511": "Modded Topic 12", "20512": "Modded Topic 13", "20513": "Modded Topic 14", "20514": "Modded Topic 15", "20515": "Modded Topic 16", "20516": "Modded Topic 17", "20517": "Modded Topic 18", "20518": "Modded Topic 19", "20519": "Modded Topic 20", "20520": "Modded Topic 21", "20521": "Modded Topic 22", "20522": "Modded Topic 23", "20523": "Modded Topic 24", "20524": "Modded Topic 25", "20525": "Modded Topic 26", "20526": "Modded Topic 27", "20527": "Modded Topic 28", "20528": "Modded Topic 29", "20529": "Modded Topic 30", "20530": "Modded Platform 1", "20531": "Modded Platform 2", "20532": "Modded Platform 3", "20533": "Modded Platform 4", "20534": "Modded Platform 5", "20535": "Modded Platform 6", "20536": "Modded Platform 7", "20537": "Modded Platform 8", "20538": "Modded Platform 9", "20539": "Modded Platform 10", "20540": "Modded Platform 11", "20541": "Modded Platform 12", "20542": "Modded Platform 13", "20543": "Modded Platform 14", "20544": "Modded Platform 15", "20545": "Modded Genre 1", "20546": "Modded Genre 2", "20547": "Modded Genre 3", "20548": "Modded Genre 4", "20549": "Modded Genre 5", "20550": "Modded Genre 6", "20551": "Modded Genre 7", "20552": "Modded Genre 8", "20553": "Modded Genre 9", "20554": "Modded Genre 10", "20555": "Modded Feature 1", "20556": "Modded Feature 2", "20557": "Modded Feature 3", "20558": "Modded Feature 4", "20559": "Modded Feature 5", "20560": "Modded Feature 6", "20561": "Modded Feature 7", "20562": "Modded Feature 8", "20563": "Modded Feature 9", "20564": "Modded Feature 10", "20565": "Modded Feature 11", "20566": "Modded Feature 12", "20567": "Modded Feature 13", "20568": "Modded Feature 14", "20569": "Modded Feature 15", "20570": "Modded Feature 16", "20571": "Modded Feature 17", "20572": "Modded Feature 18", "20573": "Modded Feature 19", "20574": "Modded Feature 20", "20575": "Modded Feature 21", "20576": "Modded Feature 22", "20577": "Modded Feature 23", "20578": "Modded Feature 24", "20579": "Modded Feature 25", "20580": "Modded Feature 26", "20581": "Modded Feature 27", "20582": "Modded Feature 28", "20583": "Modded Feature 29", "20584": "Modded Feature 30", "20585": "Modded Event 1", "20586": "Modded Event 2", "20587": "Modded Event 3", "20588": "Modded Event 4", "20589": "Modded Event 5", "20590": "Modded Event 6", "20591": "Modded Event 7", "20592": "Modded Event 8", "20593": "Modded Event 9", "20594": "Modded Event 10", "20595": "Modded Event 11", "20596": "Modded Event 12", "20597": "Modded Event 13", "20598": "Modded Event 14", "20599": "Modded Event 15", "20600": "Modded Event 16", "20601": "Modded Event 17", "20602": "Modded Event 18", "20603": "Modded Event 19", "20604": "Modded Event 20", "20605": "Modded Event 21", "20606": "Modded Event 22", "20607": "Modded Event 23", "20608": "Modded Event 24", "20609": "Modded Event 25", "20610": "Modded Event 26", "20611": "Modded Event 27", "20612": "Modded Event 28", "20613": "Modded Event 29", "20614": "Modded Event 30", "20620": "Event: Red Barrels", "20621": "Event: Nigerian Prince Scam", "20622": "Event: Magazine Interview", "20623": "Event: Fan Game Infringement", "20624": "Event: Patent Troll Lawsuit", "20625": "Event: Industrial Sabotage", "20626": "Event: Hobby Computer Club", "20627": "Event: Coding Contest", "20628": "Event: Women in Tech", "20629": "Event: Security Upgrade", "20630": "Event: Solar Power Initiative", "20631": "Event: Air Conditioning"};
@@ -894,7 +894,7 @@
             sendPacket({ cmd: "GetDataPackage", games: games });
             toast("Archipelago", "Connected to the multiworld!");
         } else if (p.cmd === "ConnectionRefused") {
-            ui.error("Refused: " + (p.errors || []).join(", "));
+            ui.refused("Refused: " + (p.errors || []).join(", "));
         } else if (p.cmd === "LocationInfo" && p.locations) {
             p.locations.forEach(function (loc) { AP.scoutedLocations[loc.location] = loc; });
         } else if (p.cmd === "DataPackage" && p.data && p.data.games) {
@@ -980,45 +980,70 @@
             if (e.key === "F1" || e.keyCode === 112) { e.preventDefault(); toggleBox(); }
         }, true);
 
+        var retry = { wanted: false, refused: false, timer: null, delay: 2000 };
         var ui = {
+            refused: function (msg) { retry.refused = true; retry.wanted = false; ui.error(msg); },
             connected: function () { btn.textContent = "Disconnect"; st.textContent = "Connected as " + inSlot.value.trim(); st.style.color = "#6f6"; },
             error: function (msg) { AP.connecting = false; btn.textContent = "Connect"; st.textContent = msg; st.style.color = "#f66"; },
             closed: function () { AP.connecting = false; AP.connected = false; btn.textContent = "Connect"; if (st.style.color !== "#f66") { st.textContent = "Disconnected"; st.style.color = "#aad"; } }
         };
 
+        // Keeps the connection alive: tries wss then ws when no scheme is given, and retries until refused or stopped.
+        function openSocket(urls, attempt, slot) {
+            var loggedIn = false;
+            AP.connecting = true;
+            btn.textContent = "Connecting..."; st.textContent = "Connecting..."; st.style.color = "#aad";
+            var ws;
+            try {
+                ws = new WebSocket(urls[attempt % urls.length]);
+            } catch (err) {
+                retry.wanted = false;
+                ui.error("Error: " + err.message);
+                return;
+            }
+            AP.ws = ws;
+            ws.onopen = function () {
+                sendPacket({
+                    cmd: "Connect", password: inPass.value, game: "Game Dev Tycoon", name: slot,
+                    uuid: "gdt-ap-" + slot, version: { major: 0, minor: 6, build: 0, class: "Version" },
+                    items_handling: 7, tags: ["AP"], slot_data: true
+                });
+            };
+            ws.onmessage = function (ev) {
+                var pkts = JSON.parse(ev.data);
+                for (var i = 0; i < pkts.length; i++) {
+                    try { handlePacket(pkts[i], ui); } catch (e) { console.error("[GDT AP] packet", pkts[i].cmd, e); }
+                }
+                if (AP.connected) { loggedIn = true; retry.delay = 2000; }
+            };
+            ws.onclose = function () {
+                if (AP.ws !== ws) return;
+                ui.closed();
+                if (!retry.wanted || retry.refused) return;
+                var wait = retry.delay;
+                retry.delay = Math.min(retry.delay * 2, 30000);
+                btn.textContent = "Stop retrying";
+                st.textContent = "Connection lost. Retrying in " + (wait / 1000) + "s...";
+                st.style.color = "#fbbf24";
+                retry.timer = setTimeout(function () {
+                    if (retry.wanted) openSocket(urls, loggedIn ? attempt : attempt + 1, slot);
+                }, wait);
+            };
+        }
+
         btn.onclick = function () {
-            if (AP.connected || AP.connecting) {
+            if (AP.connected || AP.connecting || retry.wanted) {
+                retry.wanted = false;
+                clearTimeout(retry.timer);
                 if (AP.ws) { try { AP.ws.close(); } catch (e) {} }
                 AP.connected = false; AP.connecting = false;
                 btn.textContent = "Connect"; st.textContent = "Disconnected"; st.style.color = "#aad";
                 return;
             }
             var url = inUrl.value.trim(), slot = inSlot.value.trim();
-            if (url.indexOf("://") === -1) url = "ws://" + url;
             try { localStorage.setItem("gdt-ap-connection", JSON.stringify({ url: url, slot: slot })); } catch (e) {}
-            AP.connecting = true;
-            btn.textContent = "Connecting..."; st.textContent = "Connecting..."; st.style.color = "#aad";
-            try {
-                var ws = new WebSocket(url);
-                AP.ws = ws;
-                ws.onopen = function () {
-                    sendPacket({
-                        cmd: "Connect", password: inPass.value, game: "Game Dev Tycoon", name: slot,
-                        uuid: "gdt-ap-" + slot, version: { major: 0, minor: 6, build: 0, class: "Version" },
-                        items_handling: 7, tags: ["AP"], slot_data: true
-                    });
-                };
-                ws.onmessage = function (ev) {
-                    var pkts = JSON.parse(ev.data);
-                    for (var i = 0; i < pkts.length; i++) {
-                        try { handlePacket(pkts[i], ui); } catch (e) { console.error("[GDT AP] packet", pkts[i].cmd, e); }
-                    }
-                };
-                ws.onerror = function () { ui.error("Connection error"); };
-                ws.onclose = function () { ui.closed(); };
-            } catch (err) {
-                ui.error("Error: " + err.message);
-            }
+            retry.wanted = true; retry.refused = false; retry.delay = 2000;
+            openSocket(url.indexOf("://") === -1 ? ["wss://" + url, "ws://" + url] : [url], 0, slot);
         };
     }
 
