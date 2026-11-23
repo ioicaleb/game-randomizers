@@ -99,14 +99,22 @@ class PapersPleaseContext(CommonContext):
         self.endings: set[str] = set()
         self.goal_sent = False
 
+    def event_invalid_slot(self) -> None:
+        Utils.persistent_store("client", f"{self.game} slot", "")  # don't retry a name this room doesn't have
+        self.auth = None
+        super().event_invalid_slot()
+
     async def server_auth(self, password_requested: bool = False) -> None:
         if password_requested and not self.password:
             await super().server_auth(password_requested)
+        if not self.auth and not self.username:
+            self.auth = Utils.persistent_load().get("client", {}).get(f"{self.game} slot")  # the last one that worked
         await self.get_username()
         await self.send_connect()
 
     def on_package(self, cmd: str, args: dict) -> None:
         if cmd == "Connected":
+            Utils.persistent_store("client", f"{self.game} slot", self.auth)
             self.slot_data = args.get("slot_data", {}) or {}
             self.goal_sent = False
             self.events_read = 0

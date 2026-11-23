@@ -385,14 +385,22 @@ class LittleInfernoContext(CommonContext):
         self.last_status = "Waiting for Little Inferno..."
         self.last_coins: int | None = None
 
+    def event_invalid_slot(self) -> None:
+        Utils.persistent_store("client", f"{self.game} slot", "")  # don't retry a name this room doesn't have
+        self.auth = None
+        super().event_invalid_slot()
+
     async def server_auth(self, password_requested: bool = False) -> None:
         if password_requested and not self.password:
             await super().server_auth(password_requested)
+        if not self.auth and not self.username:
+            self.auth = Utils.persistent_load().get("client", {}).get(f"{self.game} slot")  # the last one that worked
         await self.get_username()
         await self.send_connect()
 
     def on_package(self, cmd: str, args: dict) -> None:
         if cmd == "Connected":
+            Utils.persistent_store("client", f"{self.game} slot", self.auth)
             self.goal_mode = int(args.get("slot_data", {}).get("goal", 0))
             self.goal_sent = False
             logger.info("Connected. Start Little Inferno and load any fireplace save.")

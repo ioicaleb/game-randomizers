@@ -96,18 +96,48 @@ namespace SoT
             "friend_deery", "friend_al_gore", "friend_dougie"
         };
 
+        static bool HasPort(string address)
+        {
+            var parts = address.Split(':');
+            return parts.Length == 2 && parts[0].Length > 0 && int.TryParse(parts[1], out int value) && value > 0 && value < 65536;
+        }
+
         static async Task Main(string[] args)
         {
             Console.WriteLine("=== South Park: The Stick of Truth Archipelago MultiClient ===");
-            Console.Write("Server Address (default: localhost:38281): ");
-            string? serverInput = Console.ReadLine()?.Trim();
-            if (string.IsNullOrWhiteSpace(serverInput)) serverInput = "localhost:38281";
+            // The address and slot are remembered once a login works. The password never is.
+            string connectionFile = Path.Combine(AppContext.BaseDirectory, "last_connection.txt");
+            string savedAddress = "", savedSlot = "";
+            try
+            {
+                var savedLines = File.ReadAllLines(connectionFile);
+                if (savedLines.Length >= 2) { savedAddress = savedLines[0].Trim(); savedSlot = savedLines[1].Trim(); }
+            }
+            catch (IOException) { }
 
-            string host = serverInput.Contains(':') ? serverInput.Split(':')[0] : serverInput;
-            int port = serverInput.Contains(':') && int.TryParse(serverInput.Split(':')[1], out int p) ? p : 38281;
+            string serverInput = "";
+            while (!HasPort(serverInput))
+            {
+                Console.Write(savedAddress.Length > 0
+                    ? $"Server Address (ENTER for {savedAddress}): "
+                    : "Server Address (for example archipelago.gg:38281): ");
+                string? typed = Console.ReadLine()?.Trim();
+                if (typed == null) return;   // stdin closed
+                serverInput = typed.Length > 0 ? typed : savedAddress;
+                if (!HasPort(serverInput)) Console.WriteLine("  Include the room's port, like archipelago.gg:38281.");
+            }
 
-            Console.Write("Slot Name (Player Name from YAML): ");
-            string slotName = Console.ReadLine()?.Trim() ?? "SoT";
+            string host = serverInput.Split(':')[0];
+            int port = int.Parse(serverInput.Split(':')[1]);
+
+            string slotName = "";
+            while (slotName.Length == 0)
+            {
+                Console.Write(savedSlot.Length > 0 ? $"Slot Name (ENTER for {savedSlot}): " : "Slot Name: ");
+                string? typed = Console.ReadLine()?.Trim();
+                if (typed == null) return;   // stdin closed
+                slotName = typed.Length > 0 ? typed : savedSlot;
+            }
 
             Console.Write("Room Password (leave blank if none): ");
             string? password = Console.ReadLine();
@@ -132,18 +162,26 @@ namespace SoT
                 {
                     loginResult = new LoginFailure(ex.Message);
                 }
-                if (loginResult.Successful) break;
+                if (loginResult.Successful)
+                {
+                    try { File.WriteAllLines(connectionFile, new[] { $"{host}:{port}", slotName }); } catch (IOException) { }
+                    break;
+                }
 
                 Console.WriteLine($"[LOGIN FAILED] {string.Join(", ", ((LoginFailure)loginResult).Errors)}");
                 Console.WriteLine("  Nothing has been patched yet: the game still has the PREVIOUS seed's items in it.");
-                Console.WriteLine("  If the server says 'Hosting game at <public ip>', connect with localhost:38281 instead.");
+                Console.WriteLine("  If you host the server on this PC, connect with localhost and its port instead.");
                 Console.Write("Press ENTER to retry, or type a new address (host:port): ");
                 string? retry = Console.ReadLine()?.Trim();
                 if (retry == null) return;   // stdin closed
                 if (retry.Length > 0)
                 {
-                    host = retry.Contains(':') ? retry.Split(':')[0] : retry;
-                    port = retry.Contains(':') && int.TryParse(retry.Split(':')[1], out int rp) ? rp : 38281;
+                    if (HasPort(retry))
+                    {
+                        host = retry.Split(':')[0];
+                        port = int.Parse(retry.Split(':')[1]);
+                    }
+                    else Console.WriteLine("  Include the room's port, like archipelago.gg:38281.");
                 }
             }
 

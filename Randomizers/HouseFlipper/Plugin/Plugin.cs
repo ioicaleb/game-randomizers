@@ -59,7 +59,7 @@ namespace HouseFlipperArchipelago
         private static bool _houseListWritten = false;
 
         private bool _showConnGui = true;
-        private string _url = "ws://localhost:38281";
+        private string _url = "archipelago.gg:";
         private string _slot = "";
         private string _pass = "";
         private string _status = "Disconnected (F1 to toggle)";
@@ -69,6 +69,7 @@ namespace HouseFlipperArchipelago
         private void Awake()
         {
             Log = Logger;
+            LoadConnection();
             var harmony = new Harmony("com.sotrando.houseflipper.ap");
             var asm = typeof(HouseInfo).Assembly;
 
@@ -614,6 +615,7 @@ namespace HouseFlipperArchipelago
                 if (mc.Success) int.TryParse(mc.Groups[1].Value, out ContractsToWin);
                 GoalSent = false;
                 Connected = true;
+                SaveConnection(slot);
                 _status = "Connected as " + slot + "!";
             }
             else if (Regex.IsMatch(pkt, "\"cmd\"\\s*:\\s*\"ReceivedItems\""))
@@ -637,8 +639,30 @@ namespace HouseFlipperArchipelago
         private volatile bool _refused;
         private ClientWebSocket _ws;
 
+        // The address and slot are remembered once a connection works. The password never is.
+        private static string ConnectionPath => Path.Combine(Paths.ConfigPath, "HouseFlipperAP_connection.txt");
+
+        private void LoadConnection()
+        {
+            try
+            {
+                var lines = File.ReadAllLines(ConnectionPath);
+                if (lines.Length >= 2 && lines[0].Trim().Length > 0) { _url = lines[0].Trim(); _slot = lines[1].Trim(); }
+            }
+            catch { }
+        }
+
+        private void SaveConnection(string slot)
+        {
+            try { File.WriteAllLines(ConnectionPath, new[] { _url.Trim(), slot }); } catch { }
+        }
+
         private async Task ConnectLoopAsync(string url, string slot, string pass)
         {
+            url = url.Trim();
+            slot = slot.Trim();
+            if (string.IsNullOrWhiteSpace(slot)) { _status = "Enter your slot name first."; return; }
+            if (url.EndsWith(":")) { _status = "Add the room's port after the colon."; return; }
             int generation = ++_generation;
             _refused = false;
             Connected = false;

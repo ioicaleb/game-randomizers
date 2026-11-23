@@ -243,8 +243,28 @@ namespace GraveyardKeeperArchipelago
     public class ApOverlay : MonoBehaviour
     {
         bool _show = true;
-        string _url = "ws://localhost:38281", _slot = "", _pass = "";
+        string _url = "archipelago.gg:", _slot = "", _pass = "";
         ClientWebSocket _ws;
+
+        // The address and slot are remembered once a connection works. The password never is.
+        static string ConnectionPath => Path.Combine(Paths.ConfigPath, "GraveyardKeeperAP_connection.txt");
+
+        void LoadConnection()
+        {
+            try
+            {
+                var lines = File.ReadAllLines(ConnectionPath);
+                if (lines.Length >= 2 && lines[0].Trim().Length > 0) { _url = lines[0].Trim(); _slot = lines[1].Trim(); }
+            }
+            catch { }
+        }
+
+        void SaveConnection(string slot)
+        {
+            try { File.WriteAllLines(ConnectionPath, new[] { _url.Trim(), slot }); } catch { }
+        }
+
+        void Awake() => LoadConnection();
 
         void Update()
         {
@@ -271,6 +291,9 @@ namespace GraveyardKeeperArchipelago
         async Task Connect(string url, string slot, string pass)
         {
             if (string.IsNullOrWhiteSpace(slot)) { Plugin.Status = "Enter your slot name first."; return; }
+            url = url.Trim();
+            slot = slot.Trim();
+            if (url.EndsWith(":")) { Plugin.Status = "Add the room's port after the colon."; return; }
             int generation = ++_generation;
             Plugin.Refused = false;
             string[] urls = url.Contains("://") ? new[] { url } : new[] { "wss://" + url, "ws://" + url };
@@ -317,6 +340,7 @@ namespace GraveyardKeeperArchipelago
                     }
                 });
 
+                bool remembered = false;
                 var buf = new byte[1 << 16];
                 while (ws.State == WebSocketState.Open && !Plugin.Refused)
                 {
@@ -329,6 +353,7 @@ namespace GraveyardKeeperArchipelago
                     } while (!res.EndOfMessage);
                     if (res.MessageType == WebSocketMessageType.Close) break;
                     foreach (var p in JArray.Parse(sb.ToString()).OfType<JObject>()) Plugin.HandlePacket(p);
+                    if (Plugin.Connected && !remembered) { remembered = true; SaveConnection(slot); }
                     if (Plugin.Connected && Plugin.Status.StartsWith("Connecting")) Plugin.Status = "Connected as " + slot + ". Load your save.";
                 }
                 try { ws.Abort(); } catch { }
