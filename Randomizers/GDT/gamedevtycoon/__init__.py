@@ -1,5 +1,7 @@
+from collections.abc import Callable
 from typing import Any, Dict, List
-from BaseClasses import Region, ItemClassification, LocationProgressType, Tutorial
+
+from BaseClasses import CollectionState, ItemClassification, LocationProgressType, Region, Tutorial
 from Options import OptionError
 from worlds.AutoWorld import World, WebWorld
 from .Options import GDTOptions
@@ -72,6 +74,9 @@ ALL_TOPICS = [
     "Dystopian",
     "Expedition",
     "Technology",
+    "Mystery",
+    "Music",
+    "Dance",
 ]
 GREAT_COMBOS = [
     ("Fantasy", "RPG"),
@@ -122,6 +127,7 @@ L4_KEYS = [
     "Feature #2",
     "Feature #30",
     "Research Game Size: AAA",
+    "Research Expansion Packs",
     "Achievement: Professional",
     "Achievement: Legend",
     "Achievement: Diamond",
@@ -149,6 +155,7 @@ L3_KEYS = [
     "Feature #18",
     "Feature #19",
     "Research Game Size: Large",
+    "Research Multi-Platform",
     "Achievement: Platinum",
     "Achievement: 500K Engine",
     "Achievement: Best ride to work ever",
@@ -168,6 +175,8 @@ L2_KEYS = [
     "15 Games",
     "Research Engine Feature",
     "Research Game Size: Medium",
+    "Research Marketing",
+    "Research Multi-Genre",
     "Hire Employee",
     "Achievement: Gold",
     "Achievement: 100K Engine",
@@ -183,10 +192,12 @@ L2_KEYS = [
 ]
 
 # Items for a console this version of the game doesn't have: they would do nothing, so they stay out of the pool.
-UNUSED_ITEMS = {"Platform: mPad", "Retire Platform: mPad"}
+# The game gives these three to every custom engine, so as items they would do nothing.
+UNUSED_ITEMS = {"Platform: mPad", "Retire Platform: mPad", "2D Graphics V2", "Linear Story", "Savegame"}
 
 # (Story events used to be missable; now each has an "Event: X" item that makes it happen, so none are.)
-MISSABLE: set = set()
+# Needs an MMO on sale, which the game may never offer in a run.
+MISSABLE: set = {"Research Expansion Packs"}
 
 # Locations that need hired staff: (licenses needed, office upgrades needed)
 STAFF_RULES = {
@@ -264,15 +275,25 @@ class GDTWorld(World):
         if (
             name.startswith(("Genre: ", "Platform: ", "Modded Platform ", "Modded Genre ", "Modded Event ", "Event: "))
             or name in PROGRESSIVE
+            or name == "Progressive Game Size"
         ):
             classification = ItemClassification.progression
-        elif name.startswith(("Topic: ", "Modded Topic ", "Modded Feature ")) or (20200 <= ITEM_TABLE[name] < 20300):
+        elif name.startswith(("Topic: ", "Modded Topic ", "Modded Feature ", "Business: ")) or (
+            20200 <= ITEM_TABLE[name] < 20300
+        ):
             classification = ItemClassification.useful
         elif name.startswith("Retire Platform: "):
             classification = ItemClassification.trap
         else:
             classification = ItemClassification.filler
         return GDTItem(name, classification, ITEM_TABLE[name], self.player)
+
+    def _tier_rule(self, tier: int) -> Callable[[CollectionState], bool]:
+        sizes = tier if self.options.shuffle_game_sizes else 0  # bigger offices are expected to make bigger games
+        return lambda state: (
+            state.has("Progressive Office Upgrade", self.player, tier)
+            and state.has("Progressive Game Size", self.player, sizes)
+        )
 
     def create_regions(self) -> None:
         menu = Region("Menu", self.player, self.multiworld)
@@ -321,7 +342,7 @@ class GDTWorld(World):
 
         menu.connect(tiers[0])
         for i in range(1, 4):
-            tiers[i - 1].connect(tiers[i], rule=lambda s, n=i: s.has("Progressive Office Upgrade", self.player, n))
+            tiers[i - 1].connect(tiers[i], rule=self._tier_rule(i))
 
         # The goal is always to retire. Just surviving needs nothing from the multiworld; a millionaire
         # ($10M / 100K fans) fits in the small office; a tycoon ($100M / 1M fans) needs the full studio.
@@ -340,9 +361,12 @@ class GDTWorld(World):
             for kind, prefix in MODDED_ITEM_PREFIX.items()
             for i in range(len(self.modded.get(kind, [])), MODDED_LIMITS[kind])
         }
+        if self.options.shuffle_game_sizes:
+            pool += [self.create_item("Progressive Game Size") for _ in range(3)]
         for name in ITEM_TABLE:
             if (
                 name not in PROGRESSIVE
+                and name != "Progressive Game Size"
                 and name not in FILLERS
                 and name not in excluded
                 and name not in UNUSED_ITEMS
@@ -370,5 +394,6 @@ class GDTWorld(World):
             "success_level": int(self.options.success_level.value),
             "starting_topics": ",".join(self.starting_topics),
             "starting_genres": ",".join(self.starting_genres),
+            "shuffle_game_sizes": bool(self.options.shuffle_game_sizes.value),
             "modded_content": self.modded,  # slot N of each kind = the Nth name here
         }

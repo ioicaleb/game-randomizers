@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from Options import Choice, DefaultOnToggle, OptionDict, Range, PerGameCommonOptions
+from Options import Choice, DefaultOnToggle, OptionDict, PerGameCommonOptions, Range, Toggle
 
 
 class RetirementYear(Range):
@@ -35,6 +35,14 @@ class FriendlyStart(DefaultOnToggle):
     display_name = "Friendly Start (Guaranteed Starting Combo)"
 
 
+class ShuffleGameSizes(Toggle):
+    """Adds three Progressive Game Size items: Medium, then Large, then AAA.
+    You can only make a size once its item arrives. Researching a size is still a check.
+    This can make a run much slower, especially with the Millionaire or Tycoon success levels."""
+
+    display_name = "Shuffle Game Sizes"
+
+
 class ModdedContent(OptionDict):
     """Content added by your other Game Dev Tycoon mods, so it can be part of the multiworld.
     Don't type this yourself: in game, open the Archipelago box and press "Export modded content", then paste the
@@ -57,4 +65,5 @@ class GDTOptions(PerGameCommonOptions):
     retirement_year: RetirementYear
     success_level: SuccessLevel
     friendly_start: FriendlyStart
+    shuffle_game_sizes: ShuffleGameSizes
     modded_content: ModdedContent

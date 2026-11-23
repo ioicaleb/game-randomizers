@@ -129,6 +129,9 @@ LOCATION_TABLE = {
     "Research Topic: Dystopian": 10560,
     "Research Topic: Expedition": 10561,
     "Research Topic: Technology": 10562,
+    "Research Topic: Mystery": 10563,
+    "Research Topic: Music": 10564,
+    "Research Topic: Dance": 10565,
     "Achievement: Good Judgement": 10600,
     "Achievement: Cult Status": 10601,
     "Achievement: 100K Engine": 10602,
@@ -176,6 +179,13 @@ LOCATION_TABLE = {
     "Research Game Size: Medium": 10810,
     "Research Game Size: Large": 10811,
     "Research Game Size: AAA": 10812,
+    "Research Casual Games": 10813,
+    "Research Target Audience": 10820,
+    "Research Marketing": 10821,
+    "Research Sequels": 10822,
+    "Research Multi-Genre": 10823,
+    "Research Multi-Platform": 10824,
+    "Research Expansion Packs": 10825,
 }
 
 # One check per console: release a game on it (the real console, or the fan build if it was cancelled/retired).

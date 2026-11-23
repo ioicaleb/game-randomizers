@@ -6,8 +6,8 @@
     // ITEM_NAMES and LOCATION_IDS are rewritten from gamedevtycoon/Items.py and gamedevtycoon/Locations.py by ../build.py,
     // so the two sides can't drift apart. Don't edit those two lines by hand.
     // ---------------------------------------------------------------------------------------------
-    var ITEM_NAMES = {"20000": "Genre: Action", "20001": "Genre: RPG", "20002": "Genre: Simulation", "20003": "Genre: Strategy", "20004": "Genre: Casual", "20005": "Genre: Adventure", "20010": "Topic: Sports", "20011": "Topic: Military", "20012": "Topic: Medieval", "20013": "Topic: Space", "20014": "Topic: Racing", "20015": "Topic: Fantasy", "20016": "Topic: Pirate", "20017": "Topic: Sci-Fi", "20018": "Topic: Airplane", "20019": "Topic: Dungeon", "20020": "Topic: Martial Arts", "20021": "Topic: History", "20022": "Topic: Horror", "20023": "Topic: Business", "20024": "Topic: Transport", "20025": "Topic: Comedy", "20026": "Topic: Ninja", "20027": "Topic: Romance", "20028": "Topic: Movies", "20029": "Topic: Spy", "20030": "Topic: Detective", "20031": "Topic: Cyberpunk", "20032": "Topic: UFO", "20033": "Topic: Hospital", "20034": "Topic: Evolution", "20035": "Topic: Time Travel", "20036": "Topic: Life", "20037": "Topic: Virtual Pet", "20038": "Topic: Vocabulary", "20039": "Topic: Hunting", "20040": "Topic: Law", "20041": "Topic: Game Dev", "20042": "Topic: City", "20043": "Topic: School", "20044": "Topic: Fashion", "20045": "Topic: Zombies", "20046": "Topic: Hacking", "20047": "Topic: Government", "20048": "Topic: Prison", "20049": "Topic: Surgery", "20050": "Topic: Rhythm", "20051": "Topic: Superheroes", "20052": "Topic: Post Apocalyptic", "20053": "Topic: Alternate History", "20054": "Topic: Vampire", "20055": "Topic: Werewolf", "20056": "Topic: Aliens", "20057": "Topic: Wild West", "20058": "Topic: Cooking", "20059": "Topic: Farming", "20060": "Topic: Crime", "20061": "Topic: Disasters", "20062": "Topic: Assassin", "20063": "Topic: Thief", "20064": "Topic: Colonization", "20065": "Topic: Construction", "20066": "Topic: Mythology", "20067": "Topic: Abstract", "20068": "Topic: Mad Science", "20069": "Topic: Extreme Sports", "20070": "Topic: Dystopian", "20071": "Topic: Expedition", "20072": "Topic: Technology", "20100": "Platform: TES", "20101": "Platform: Master V", "20102": "Platform: Gameling", "20103": "Platform: Vena Gear", "20104": "Platform: Vena Oasis", "20105": "Platform: Super TES", "20106": "Platform: PlaySystem", "20107": "Platform: TES 64", "20108": "Platform: Dreamvast", "20109": "Platform: PlaySystem 2", "20110": "Platform: mBox", "20111": "Platform: Game Sphere", "20112": "Platform: GS", "20113": "Platform: PPS", "20114": "Platform: mBox 360", "20115": "Platform: PlaySystem 3", "20116": "Platform: Nuu", "20117": "Platform: grPhone", "20118": "Platform: grPad", "20119": "Platform: mPad", "20120": "Platform: Wuu", "20121": "Platform: OYA", "20122": "Platform: mBox One", "20123": "Platform: PlaySystem 4", "20150": "Progressive Office Upgrade", "20151": "Progressive Staff License", "20160": "Investor Cash Grant (+$250K)", "20161": "Research Bundle (+25 RP)", "20162": "Hype Campaign (+50 Hype)", "20163": "Staff Design Training (+100 Design)", "20164": "Staff Tech Workshop (+100 Tech)", "20165": "Staff Speed Bootcamp (+100 Speed)", "20166": "Staff Research Seminar (+100 Research)", "20200": "2D Graphics V2", "20201": "2D Graphics V3", "20202": "3D Graphics V1", "20203": "3D Graphics V2", "20204": "3D Graphics V3", "20205": "3D Graphics V4", "20206": "3D Graphics V5", "20207": "Mono Sound", "20208": "Stereo Sound", "20209": "Surround Sound", "20210": "Soundtrack", "20211": "Savegame", "20212": "Simple Cutscenes", "20213": "Advanced Cutscenes", "20214": "Full Motion Video", "20215": "Simple A.I.", "20216": "A.I. Companions", "20217": "Self-learning A.I.", "20218": "Linear Story", "20219": "Branching Story", "20220": "Open World", "20221": "Basic Physics", "20222": "Advanced Physics", "20223": "Multiplayer", "20224": "Online Play", "20225": "Cooperative Play", "20226": "Day/Night Cycle", "20227": "Realistic Weather", "20228": "Mod Support", "20229": "Visorius VR Support", "20400": "Retire Platform: TES", "20401": "Retire Platform: Master V", "20402": "Retire Platform: Gameling", "20403": "Retire Platform: Vena Gear", "20404": "Retire Platform: Vena Oasis", "20405": "Retire Platform: Super TES", "20406": "Retire Platform: PlaySystem", "20407": "Retire Platform: TES 64", "20408": "Retire Platform: Dreamvast", "20409": "Retire Platform: PlaySystem 2", "20410": "Retire Platform: mBox", "20411": "Retire Platform: Game Sphere", "20412": "Retire Platform: GS", "20413": "Retire Platform: PPS", "20414": "Retire Platform: mBox 360", "20415": "Retire Platform: PlaySystem 3", "20416": "Retire Platform: Nuu", "20417": "Retire Platform: grPhone", "20418": "Retire Platform: grPad", "20419": "Retire Platform: mPad", "20420": "Retire Platform: Wuu", "20421": "Retire Platform: OYA", "20422": "Retire Platform: mBox One", "20423": "Retire Platform: PlaySystem 4", "20500": "Modded Topic 1", "20501": "Modded Topic 2", "20502": "Modded Topic 3", "20503": "Modded Topic 4", "20504": "Modded Topic 5", "20505": "Modded Topic 6", "20506": "Modded Topic 7", "20507": "Modded Topic 8", "20508": "Modded Topic 9", "20509": "Modded Topic 10", "20510": "Modded Topic 11", "20511": "Modded Topic 12", "20512": "Modded Topic 13", "20513": "Modded Topic 14", "20514": "Modded Topic 15", "20515": "Modded Topic 16", "20516": "Modded Topic 17", "20517": "Modded Topic 18", "20518": "Modded Topic 19", "20519": "Modded Topic 20", "20520": "Modded Topic 21", "20521": "Modded Topic 22", "20522": "Modded Topic 23", "20523": "Modded Topic 24", "20524": "Modded Topic 25", "20525": "Modded Topic 26", "20526": "Modded Topic 27", "20527": "Modded Topic 28", "20528": "Modded Topic 29", "20529": "Modded Topic 30", "20530": "Modded Platform 1", "20531": "Modded Platform 2", "20532": "Modded Platform 3", "20533": "Modded Platform 4", "20534": "Modded Platform 5", "20535": "Modded Platform 6", "20536": "Modded Platform 7", "20537": "Modded Platform 8", "20538": "Modded Platform 9", "20539": "Modded Platform 10", "20540": "Modded Platform 11", "20541": "Modded Platform 12", "20542": "Modded Platform 13", "20543": "Modded Platform 14", "20544": "Modded Platform 15", "20545": "Modded Genre 1", "20546": "Modded Genre 2", "20547": "Modded Genre 3", "20548": "Modded Genre 4", "20549": "Modded Genre 5", "20550": "Modded Genre 6", "20551": "Modded Genre 7", "20552": "Modded Genre 8", "20553": "Modded Genre 9", "20554": "Modded Genre 10", "20555": "Modded Feature 1", "20556": "Modded Feature 2", "20557": "Modded Feature 3", "20558": "Modded Feature 4", "20559": "Modded Feature 5", "20560": "Modded Feature 6", "20561": "Modded Feature 7", "20562": "Modded Feature 8", "20563": "Modded Feature 9", "20564": "Modded Feature 10", "20565": "Modded Feature 11", "20566": "Modded Feature 12", "20567": "Modded Feature 13", "20568": "Modded Feature 14", "20569": "Modded Feature 15", "20570": "Modded Feature 16", "20571": "Modded Feature 17", "20572": "Modded Feature 18", "20573": "Modded Feature 19", "20574": "Modded Feature 20", "20575": "Modded Feature 21", "20576": "Modded Feature 22", "20577": "Modded Feature 23", "20578": "Modded Feature 24", "20579": "Modded Feature 25", "20580": "Modded Feature 26", "20581": "Modded Feature 27", "20582": "Modded Feature 28", "20583": "Modded Feature 29", "20584": "Modded Feature 30", "20585": "Modded Event 1", "20586": "Modded Event 2", "20587": "Modded Event 3", "20588": "Modded Event 4", "20589": "Modded Event 5", "20590": "Modded Event 6", "20591": "Modded Event 7", "20592": "Modded Event 8", "20593": "Modded Event 9", "20594": "Modded Event 10", "20595": "Modded Event 11", "20596": "Modded Event 12", "20597": "Modded Event 13", "20598": "Modded Event 14", "20599": "Modded Event 15", "20600": "Modded Event 16", "20601": "Modded Event 17", "20602": "Modded Event 18", "20603": "Modded Event 19", "20604": "Modded Event 20", "20605": "Modded Event 21", "20606": "Modded Event 22", "20607": "Modded Event 23", "20608": "Modded Event 24", "20609": "Modded Event 25", "20610": "Modded Event 26", "20611": "Modded Event 27", "20612": "Modded Event 28", "20613": "Modded Event 29", "20614": "Modded Event 30", "20620": "Event: Red Barrels", "20621": "Event: Nigerian Prince Scam", "20622": "Event: Magazine Interview", "20623": "Event: Fan Game Infringement", "20624": "Event: Patent Troll Lawsuit", "20625": "Event: Industrial Sabotage", "20626": "Event: Hobby Computer Club", "20627": "Event: Coding Contest", "20628": "Event: Women in Tech", "20629": "Event: Security Upgrade", "20630": "Event: Solar Power Initiative", "20631": "Event: Air Conditioning"};
-    var LOCATION_IDS = [10001, 10002, 10003, 10004, 10005, 10006, 10007, 10008, 10009, 10010, 10011, 10012, 10013, 10101, 10102, 10103, 10104, 10105, 10106, 10107, 10108, 10109, 10110, 10201, 10202, 10203, 10204, 10205, 10206, 10207, 10400, 10401, 10402, 10403, 10404, 10405, 10406, 10407, 10408, 10409, 10410, 10411, 10412, 10413, 10414, 10415, 10416, 10417, 10418, 10419, 10420, 10421, 10422, 10423, 10424, 10425, 10426, 10427, 10428, 10429, 10500, 10501, 10502, 10503, 10504, 10505, 10506, 10507, 10508, 10509, 10510, 10511, 10512, 10513, 10514, 10515, 10516, 10517, 10518, 10519, 10520, 10521, 10522, 10523, 10524, 10525, 10526, 10527, 10528, 10529, 10530, 10531, 10532, 10533, 10534, 10535, 10536, 10537, 10538, 10539, 10540, 10541, 10542, 10543, 10544, 10545, 10546, 10547, 10548, 10549, 10550, 10551, 10552, 10553, 10554, 10555, 10556, 10557, 10558, 10559, 10560, 10561, 10562, 10600, 10601, 10602, 10603, 10604, 10605, 10606, 10607, 10608, 10609, 10610, 10611, 10612, 10613, 10614, 10615, 10616, 10617, 10618, 10619, 10620, 10621, 10622, 10623, 10624, 10625, 10700, 10701, 10702, 10703, 10704, 10705, 10706, 10707, 10708, 10709, 10710, 10711, 10800, 10801, 10802, 10803, 10804, 10805, 10810, 10811, 10812, 10900, 10901, 10902, 10903, 10904, 10905, 10906, 10907, 10908, 10909, 10910, 10911, 10912, 10913, 10914, 10915, 10916, 10917, 10918, 10920, 10921, 10922, 10923, 11000, 11001, 11002, 11003, 11004, 11005, 11006, 11007, 11008, 11009, 11010, 11011, 11012, 11013, 11014, 11015, 11016, 11017, 11018, 11019, 11020, 11021, 11022, 11023, 11024, 11025, 11026, 11027, 11028, 11029, 11030, 11031, 11032, 11033, 11034, 11035, 11036, 11037, 11038, 11039, 11040, 11041, 11042, 11043, 11044, 11045, 11046, 11047, 11048, 11049, 11050, 11051, 11052, 11053, 11054, 11055, 11056, 11057, 11058, 11059, 11060, 11061, 11062, 11063, 11064, 11065, 11066, 11067, 11068, 11069, 11070, 11071, 11072, 11073, 11074, 11075, 11076, 11077, 11078, 11079, 11080, 11081, 11082, 11083, 11084, 11085, 11086, 11087, 11088, 11089, 11090, 11091, 11092, 11093, 11094, 11095, 11096, 11097, 11098, 11099, 11100, 11101, 11102, 11103, 11104, 11105, 11106, 11107, 11108, 11109, 11110, 11111, 11112, 11113, 11114];
+    var ITEM_NAMES = {"20000": "Genre: Action", "20001": "Genre: RPG", "20002": "Genre: Simulation", "20003": "Genre: Strategy", "20004": "Genre: Casual", "20005": "Genre: Adventure", "20010": "Topic: Sports", "20011": "Topic: Military", "20012": "Topic: Medieval", "20013": "Topic: Space", "20014": "Topic: Racing", "20015": "Topic: Fantasy", "20016": "Topic: Pirate", "20017": "Topic: Sci-Fi", "20018": "Topic: Airplane", "20019": "Topic: Dungeon", "20020": "Topic: Martial Arts", "20021": "Topic: History", "20022": "Topic: Horror", "20023": "Topic: Business", "20024": "Topic: Transport", "20025": "Topic: Comedy", "20026": "Topic: Ninja", "20027": "Topic: Romance", "20028": "Topic: Movies", "20029": "Topic: Spy", "20030": "Topic: Detective", "20031": "Topic: Cyberpunk", "20032": "Topic: UFO", "20033": "Topic: Hospital", "20034": "Topic: Evolution", "20035": "Topic: Time Travel", "20036": "Topic: Life", "20037": "Topic: Virtual Pet", "20038": "Topic: Vocabulary", "20039": "Topic: Hunting", "20040": "Topic: Law", "20041": "Topic: Game Dev", "20042": "Topic: City", "20043": "Topic: School", "20044": "Topic: Fashion", "20045": "Topic: Zombies", "20046": "Topic: Hacking", "20047": "Topic: Government", "20048": "Topic: Prison", "20049": "Topic: Surgery", "20050": "Topic: Rhythm", "20051": "Topic: Superheroes", "20052": "Topic: Post Apocalyptic", "20053": "Topic: Alternate History", "20054": "Topic: Vampire", "20055": "Topic: Werewolf", "20056": "Topic: Aliens", "20057": "Topic: Wild West", "20058": "Topic: Cooking", "20059": "Topic: Farming", "20060": "Topic: Crime", "20061": "Topic: Disasters", "20062": "Topic: Assassin", "20063": "Topic: Thief", "20064": "Topic: Colonization", "20065": "Topic: Construction", "20066": "Topic: Mythology", "20067": "Topic: Abstract", "20068": "Topic: Mad Science", "20069": "Topic: Extreme Sports", "20070": "Topic: Dystopian", "20071": "Topic: Expedition", "20072": "Topic: Technology", "20073": "Topic: Mystery", "20074": "Topic: Music", "20075": "Topic: Dance", "20100": "Platform: TES", "20101": "Platform: Master V", "20102": "Platform: Gameling", "20103": "Platform: Vena Gear", "20104": "Platform: Vena Oasis", "20105": "Platform: Super TES", "20106": "Platform: PlaySystem", "20107": "Platform: TES 64", "20108": "Platform: Dreamvast", "20109": "Platform: PlaySystem 2", "20110": "Platform: mBox", "20111": "Platform: Game Sphere", "20112": "Platform: GS", "20113": "Platform: PPS", "20114": "Platform: mBox 360", "20115": "Platform: PlaySystem 3", "20116": "Platform: Nuu", "20117": "Platform: grPhone", "20118": "Platform: grPad", "20119": "Platform: mPad", "20120": "Platform: Wuu", "20121": "Platform: OYA", "20122": "Platform: mBox One", "20123": "Platform: PlaySystem 4", "20130": "Business: Target Audience", "20131": "Business: Marketing", "20132": "Business: Sequels", "20133": "Business: Multi-Genre", "20134": "Business: Multi-Platform", "20135": "Business: Expansion Packs", "20140": "Progressive Game Size", "20150": "Progressive Office Upgrade", "20151": "Progressive Staff License", "20160": "Investor Cash Grant (+$250K)", "20161": "Research Bundle (+25 RP)", "20162": "Hype Campaign (+50 Hype)", "20163": "Staff Design Training (+100 Design)", "20164": "Staff Tech Workshop (+100 Tech)", "20165": "Staff Speed Bootcamp (+100 Speed)", "20166": "Staff Research Seminar (+100 Research)", "20200": "2D Graphics V2", "20201": "2D Graphics V3", "20202": "3D Graphics V1", "20203": "3D Graphics V2", "20204": "3D Graphics V3", "20205": "3D Graphics V4", "20206": "3D Graphics V5", "20207": "Mono Sound", "20208": "Stereo Sound", "20209": "Surround Sound", "20210": "Soundtrack", "20211": "Savegame", "20212": "Simple Cutscenes", "20213": "Advanced Cutscenes", "20214": "Full Motion Video", "20215": "Simple A.I.", "20216": "A.I. Companions", "20217": "Self-learning A.I.", "20218": "Linear Story", "20219": "Branching Story", "20220": "Open World", "20221": "Basic Physics", "20222": "Advanced Physics", "20223": "Multiplayer", "20224": "Online Play", "20225": "Cooperative Play", "20226": "Day/Night Cycle", "20227": "Realistic Weather", "20228": "Mod Support", "20229": "Visorius VR Support", "20400": "Retire Platform: TES", "20401": "Retire Platform: Master V", "20402": "Retire Platform: Gameling", "20403": "Retire Platform: Vena Gear", "20404": "Retire Platform: Vena Oasis", "20405": "Retire Platform: Super TES", "20406": "Retire Platform: PlaySystem", "20407": "Retire Platform: TES 64", "20408": "Retire Platform: Dreamvast", "20409": "Retire Platform: PlaySystem 2", "20410": "Retire Platform: mBox", "20411": "Retire Platform: Game Sphere", "20412": "Retire Platform: GS", "20413": "Retire Platform: PPS", "20414": "Retire Platform: mBox 360", "20415": "Retire Platform: PlaySystem 3", "20416": "Retire Platform: Nuu", "20417": "Retire Platform: grPhone", "20418": "Retire Platform: grPad", "20419": "Retire Platform: mPad", "20420": "Retire Platform: Wuu", "20421": "Retire Platform: OYA", "20422": "Retire Platform: mBox One", "20423": "Retire Platform: PlaySystem 4", "20500": "Modded Topic 1", "20501": "Modded Topic 2", "20502": "Modded Topic 3", "20503": "Modded Topic 4", "20504": "Modded Topic 5", "20505": "Modded Topic 6", "20506": "Modded Topic 7", "20507": "Modded Topic 8", "20508": "Modded Topic 9", "20509": "Modded Topic 10", "20510": "Modded Topic 11", "20511": "Modded Topic 12", "20512": "Modded Topic 13", "20513": "Modded Topic 14", "20514": "Modded Topic 15", "20515": "Modded Topic 16", "20516": "Modded Topic 17", "20517": "Modded Topic 18", "20518": "Modded Topic 19", "20519": "Modded Topic 20", "20520": "Modded Topic 21", "20521": "Modded Topic 22", "20522": "Modded Topic 23", "20523": "Modded Topic 24", "20524": "Modded Topic 25", "20525": "Modded Topic 26", "20526": "Modded Topic 27", "20527": "Modded Topic 28", "20528": "Modded Topic 29", "20529": "Modded Topic 30", "20530": "Modded Platform 1", "20531": "Modded Platform 2", "20532": "Modded Platform 3", "20533": "Modded Platform 4", "20534": "Modded Platform 5", "20535": "Modded Platform 6", "20536": "Modded Platform 7", "20537": "Modded Platform 8", "20538": "Modded Platform 9", "20539": "Modded Platform 10", "20540": "Modded Platform 11", "20541": "Modded Platform 12", "20542": "Modded Platform 13", "20543": "Modded Platform 14", "20544": "Modded Platform 15", "20545": "Modded Genre 1", "20546": "Modded Genre 2", "20547": "Modded Genre 3", "20548": "Modded Genre 4", "20549": "Modded Genre 5", "20550": "Modded Genre 6", "20551": "Modded Genre 7", "20552": "Modded Genre 8", "20553": "Modded Genre 9", "20554": "Modded Genre 10", "20555": "Modded Feature 1", "20556": "Modded Feature 2", "20557": "Modded Feature 3", "20558": "Modded Feature 4", "20559": "Modded Feature 5", "20560": "Modded Feature 6", "20561": "Modded Feature 7", "20562": "Modded Feature 8", "20563": "Modded Feature 9", "20564": "Modded Feature 10", "20565": "Modded Feature 11", "20566": "Modded Feature 12", "20567": "Modded Feature 13", "20568": "Modded Feature 14", "20569": "Modded Feature 15", "20570": "Modded Feature 16", "20571": "Modded Feature 17", "20572": "Modded Feature 18", "20573": "Modded Feature 19", "20574": "Modded Feature 20", "20575": "Modded Feature 21", "20576": "Modded Feature 22", "20577": "Modded Feature 23", "20578": "Modded Feature 24", "20579": "Modded Feature 25", "20580": "Modded Feature 26", "20581": "Modded Feature 27", "20582": "Modded Feature 28", "20583": "Modded Feature 29", "20584": "Modded Feature 30", "20585": "Modded Event 1", "20586": "Modded Event 2", "20587": "Modded Event 3", "20588": "Modded Event 4", "20589": "Modded Event 5", "20590": "Modded Event 6", "20591": "Modded Event 7", "20592": "Modded Event 8", "20593": "Modded Event 9", "20594": "Modded Event 10", "20595": "Modded Event 11", "20596": "Modded Event 12", "20597": "Modded Event 13", "20598": "Modded Event 14", "20599": "Modded Event 15", "20600": "Modded Event 16", "20601": "Modded Event 17", "20602": "Modded Event 18", "20603": "Modded Event 19", "20604": "Modded Event 20", "20605": "Modded Event 21", "20606": "Modded Event 22", "20607": "Modded Event 23", "20608": "Modded Event 24", "20609": "Modded Event 25", "20610": "Modded Event 26", "20611": "Modded Event 27", "20612": "Modded Event 28", "20613": "Modded Event 29", "20614": "Modded Event 30", "20620": "Event: Red Barrels", "20621": "Event: Nigerian Prince Scam", "20622": "Event: Magazine Interview", "20623": "Event: Fan Game Infringement", "20624": "Event: Patent Troll Lawsuit", "20625": "Event: Industrial Sabotage", "20626": "Event: Hobby Computer Club", "20627": "Event: Coding Contest", "20628": "Event: Women in Tech", "20629": "Event: Security Upgrade", "20630": "Event: Solar Power Initiative", "20631": "Event: Air Conditioning"};
+    var LOCATION_IDS = [10001, 10002, 10003, 10004, 10005, 10006, 10007, 10008, 10009, 10010, 10011, 10012, 10013, 10101, 10102, 10103, 10104, 10105, 10106, 10107, 10108, 10109, 10110, 10201, 10202, 10203, 10204, 10205, 10206, 10207, 10400, 10401, 10402, 10403, 10404, 10405, 10406, 10407, 10408, 10409, 10410, 10411, 10412, 10413, 10414, 10415, 10416, 10417, 10418, 10419, 10420, 10421, 10422, 10423, 10424, 10425, 10426, 10427, 10428, 10429, 10500, 10501, 10502, 10503, 10504, 10505, 10506, 10507, 10508, 10509, 10510, 10511, 10512, 10513, 10514, 10515, 10516, 10517, 10518, 10519, 10520, 10521, 10522, 10523, 10524, 10525, 10526, 10527, 10528, 10529, 10530, 10531, 10532, 10533, 10534, 10535, 10536, 10537, 10538, 10539, 10540, 10541, 10542, 10543, 10544, 10545, 10546, 10547, 10548, 10549, 10550, 10551, 10552, 10553, 10554, 10555, 10556, 10557, 10558, 10559, 10560, 10561, 10562, 10563, 10564, 10565, 10600, 10601, 10602, 10603, 10604, 10605, 10606, 10607, 10608, 10609, 10610, 10611, 10612, 10613, 10614, 10615, 10616, 10617, 10618, 10619, 10620, 10621, 10622, 10623, 10624, 10625, 10700, 10701, 10702, 10703, 10704, 10705, 10706, 10707, 10708, 10709, 10710, 10711, 10800, 10801, 10802, 10803, 10804, 10805, 10810, 10811, 10812, 10813, 10820, 10821, 10822, 10823, 10824, 10825, 10900, 10901, 10902, 10903, 10904, 10905, 10906, 10907, 10908, 10909, 10910, 10911, 10912, 10913, 10914, 10915, 10916, 10917, 10918, 10920, 10921, 10922, 10923, 11000, 11001, 11002, 11003, 11004, 11005, 11006, 11007, 11008, 11009, 11010, 11011, 11012, 11013, 11014, 11015, 11016, 11017, 11018, 11019, 11020, 11021, 11022, 11023, 11024, 11025, 11026, 11027, 11028, 11029, 11030, 11031, 11032, 11033, 11034, 11035, 11036, 11037, 11038, 11039, 11040, 11041, 11042, 11043, 11044, 11045, 11046, 11047, 11048, 11049, 11050, 11051, 11052, 11053, 11054, 11055, 11056, 11057, 11058, 11059, 11060, 11061, 11062, 11063, 11064, 11065, 11066, 11067, 11068, 11069, 11070, 11071, 11072, 11073, 11074, 11075, 11076, 11077, 11078, 11079, 11080, 11081, 11082, 11083, 11084, 11085, 11086, 11087, 11088, 11089, 11090, 11091, 11092, 11093, 11094, 11095, 11096, 11097, 11098, 11099, 11100, 11101, 11102, 11103, 11104, 11105, 11106, 11107, 11108, 11109, 11110, 11111, 11112, 11113, 11114];
 
     var CASH = [[10001, 1e5], [10002, 2.5e5], [10003, 5e5], [10004, 1e6], [10005, 2.5e6], [10006, 5e6], [10007, 1e7],
                 [10008, 2.5e7], [10009, 5e7], [10010, 1e8], [10011, 2.5e8], [10012, 5e8], [10013, 1e9]];
@@ -17,7 +17,16 @@
     var ENGINE_FEATURE_BASE = 10400, ENGINE_FEATURE_COUNT = 30;
     var TOPIC_BASE = 10500;
     var HIRE_BASE = 10800, HIRE_COUNT = 6;
-    var GAME_SIZE_LOCS = { "MediumSizeGames": 10810, "LargeGames": 10811, "AAA": 10812 };
+    var GAME_SIZE_LOCS = { "MediumSizeGames": 10810, "LargeGames": 10811, "AAA": 10812, "CasualGames": 10813,
+        "TargetAudience": 10820, "Marketing": 10821, "Sequels": 10822, "MultiGenre": 10823, "MultiPlatform": 10824,
+        "expansionPack": 10825 };
+    // Business research: the item unlocks the feature, and doing the research is a check.
+    var FEATURE_ITEMS = {
+        "TargetAudience": "Business: Target Audience", "Marketing": "Business: Marketing", "Sequels": "Business: Sequels",
+        "MultiGenre": "Business: Multi-Genre", "MultiPlatform": "Business: Multi-Platform",
+        "expansionPack": "Business: Expansion Packs"
+    };
+    var SIZE_ORDER = ["MediumSizeGames", "LargeGames", "AAA"];
 
     // game topic id/name (lower case) -> location; the game spells Rhythm's id "Rythm"
     var TOPIC_NAMES = ["sports", "military", "medieval", "space", "racing", "fantasy", "pirate", "sci-fi", "airplane", "dungeon",
@@ -26,9 +35,11 @@
         "city", "school", "fashion", "zombies", "hacking", "government", "prison", "surgery", "rhythm", "superheroes",
         "post apocalyptic", "alternate history", "vampire", "werewolf", "aliens", "wild west", "cooking", "farming", "crime",
         "disasters", "assassin", "thief", "colonization", "construction", "mythology", "abstract", "mad science", "extreme sports",
-        "dystopian", "expedition", "technology"];
+        "dystopian", "expedition", "technology", "mystery", "music", "dance"];
     var TOPIC_NAME_TO_LOC = { "rythm": TOPIC_BASE + 40 };
     TOPIC_NAMES.forEach(function (n, i) { TOPIC_NAME_TO_LOC[n] = TOPIC_BASE + i; });
+    // Added after the first seeds: a seed made before then has no item or check for these, so they stay vanilla there.
+    var LATE_TOPICS = ["mystery", "music", "dance"];
 
     // Achievement ids from the game's Achievements table -> location.
     var ACHIEVEMENT_LOCS = { "goodCombo": 10600, "cult": 10601, "engine100K": 10602, "engine500K": 10603, "engine1M": 10604,
@@ -99,6 +110,7 @@
         consoleLocs: {},          // console name (lower case) -> "Release a Game on X" location id
         controlledTopics: {}, controlledGenres: {},   // topics/genres the multiworld gates (others stay vanilla)
         seedLocations: null,      // every location in this seed (from Connected)
+        seedName: "",             // from RoomInfo; a save only receives items for the seed it belongs to
         inResearchModal: false, goalSent: false
     };
     for (var iid in ITEM_NAMES) {
@@ -137,6 +149,24 @@
         var loc = TOPIC_NAME_TO_LOC[k[0]] || TOPIC_NAME_TO_LOC[k[1]];
         return Boolean(loc && AP.checked[loc]);
     }
+    // The "Proposition" event sells a topic. It was paid for, so it counts as researched AND unlocked.
+    function isBought(t) {
+        var comp = company(), bought = comp && comp.flags && comp.flags.apBought;
+        return Boolean(t && bought && bought.indexOf(t.id) !== -1);
+    }
+
+    function recordBoughtTopic(comp, id) {
+        if (comp.flags.apSeed === undefined) return;     // not a multiworld save
+        var t = Topics.topics.first(function (x) { return x && x.id === id; });
+        if (!t) return;
+        if (!comp.flags.apBought) comp.flags.apBought = [];
+        if (comp.flags.apBought.indexOf(id) === -1) comp.flags.apBought.push(id);
+        if (!comp.flags.apResearched) comp.flags.apResearched = [];
+        if (comp.flags.apResearched.indexOf(key(t)[1]) === -1) comp.flags.apResearched.push(key(t)[1]);
+        var seen = [];
+        comp.topics = comp.topics.filter(function (x) { if (seen.indexOf(x) !== -1) return false; seen.push(x); return true; });
+    }
+
     function itemName(id) {
         var m = AP.itemNamesByGame["Game Dev Tycoon"];
         return (m && m[id]) || ITEM_NAMES[id] || ("Item #" + id);
@@ -153,6 +183,45 @@
         if (AP.ws && AP.ws.readyState === 1) AP.ws.send(JSON.stringify([pkt]));
     }
 
+    // ---- Which save belongs to this seed -----------------------------------------------------------
+    // Without this, connecting and then loading any other save would pay it every item and send its old progress.
+    // A brand-new company joins the connected seed by itself; anything else waits for "Use this save".
+    function seedKey() { return AP.seedName + ":" + AP.mySlot; }
+
+    function isNewCompany(comp) {
+        return comp.currentWeek <= 1 && !(comp.gameLog && comp.gameLog.length);
+    }
+
+    function saveBelongs() {
+        var comp = company();
+        if (!comp || !comp.flags || !AP.seedName) return false;
+        if (comp.flags.apSeed === seedKey()) return true;
+        if (comp.flags.apSeed === undefined && isNewCompany(comp)) {
+            comp.flags.apSeed = seedKey();
+            return true;
+        }
+        return false;
+    }
+
+    function useThisSave() {
+        var comp = company();
+        if (!comp || !comp.flags) return;
+        if (comp.flags.apSeed !== undefined && comp.flags.apSeed !== seedKey()) {   // it was on another seed
+            comp.flags.apItemIndex = 0;
+            comp.flags.apFound = [];
+            comp.flags.apMaxHired = 0;
+        }
+        comp.flags.apSeed = seedKey();
+    }
+
+    function updateSaveWarning(belongs) {
+        var el = document.getElementById("gdt-ap-save");
+        if (!el) return;
+        var warn = Boolean(company() && !belongs);
+        if (warn && el.style.display !== "block" && AP.showBox) AP.showBox();   // this one needs the player's attention
+        el.style.display = warn ? "block" : "none";
+    }
+
     // ---- Locations -------------------------------------------------------------------------------
     // Found locations are stored in the save (company.flags.apFound) so nothing is lost while offline.
     function foundList() {
@@ -163,6 +232,7 @@
     }
 
     function markFound(ids) {
+        if (!saveBelongs()) return;
         var list = foundList();
         if (!list) return;
         for (var i = 0; i < ids.length; i++) {
@@ -172,8 +242,9 @@
     }
 
     function flushFound() {
+        if (!AP.connected || !saveBelongs()) return;
         var list = foundList();
-        if (!AP.connected || !list) return;
+        if (!list) return;
         var out = list.filter(function (id) { return !AP.checked[id] && (!AP.seedLocations || AP.seedLocations[id]); });
         if (out.length === 0) return;
         out.forEach(function (id) { AP.checked[id] = true; });
@@ -195,6 +266,13 @@
                 var loc = p && AP.consoleLocs[key(p)[0]];
                 if (loc) found.push(loc);
             });
+        });
+
+        // topics bought from the "Proposition" event (kept in the save, so it still counts if bought offline)
+        (comp.flags.apBought || []).forEach(function (id) {
+            var t = Topics.topics.first(function (x) { return x && x.id === id; }), k = t ? key(t) : null;
+            var loc = k && (TOPIC_NAME_TO_LOC[k[0]] || TOPIC_NAME_TO_LOC[k[1]]);
+            if (loc) found.push(loc);
         });
 
         // hires: highest staff count ever reached (firing someone doesn't undo a check)
@@ -261,6 +339,53 @@
         }
     }
 
+    // ---- Business features -------------------------------------------------------------------------
+    // Seeds made before these were shuffled have no check for them, so they stay vanilla there.
+    function featureGated(id) {
+        if (!AP.connected || !AP.seedLocations) return false;
+        if (FEATURE_ITEMS[id]) return Boolean(AP.seedLocations[GAME_SIZE_LOCS[id]]);
+        return SIZE_ORDER.indexOf(id) !== -1 && Boolean(AP.slotData.shuffle_game_sizes);
+    }
+
+    function featureOwned(id) {
+        if (FEATURE_ITEMS[id]) return AP.receivedIds.some(function (item) { return itemName(item) === FEATURE_ITEMS[id]; });
+        var sizes = AP.receivedIds.filter(function (item) { return itemName(item) === "Progressive Game Size"; }).length;
+        return sizes > SIZE_ORDER.indexOf(id);
+    }
+
+    // The game checks these with researchCompleted.indexOf(...). Answering for the feature here leaves the real list
+    // alone, so a finished research stays finished and one you haven't done is still there to be done as a check.
+    // AAA is the exception: its own project reads that list, so its feature check is patched separately.
+    function gateFeatures(comp) {
+        var done = comp.researchCompleted;
+        if (done && !done._apGated) {
+            Object.defineProperty(done, "_apGated", { value: true, enumerable: false });
+            Object.defineProperty(done, "indexOf", {
+                enumerable: false, configurable: true, writable: true,
+                value: function (x, from) {
+                    if (x && x.id && x.id !== "AAA" && featureGated(x.id) && saveBelongs()) return featureOwned(x.id) ? 0 : -1;
+                    return Array.prototype.indexOf.call(this, x, from);
+                }
+            });
+        }
+        var proto = Object.getPrototypeOf(comp);
+        if (proto && proto.canDevelopAAAGames && !proto._apAAAGated) {
+            proto._apAAAGated = true;
+            var origAAA = proto.canDevelopAAAGames;
+            proto.canDevelopAAAGames = function () {
+                return featureGated("AAA") && saveBelongs() ? featureOwned("AAA") : origAAA.apply(this, arguments);
+            };
+        }
+    }
+
+    function noteResearchCheck(r) {
+        if (!AP.connected || !saveBelongs()) return;
+        var needs = null;
+        if (r.id === "CasualGames" && inSet(AP.controlledGenres, { name: "Casual" }) && !AP.unlockedGenres["casual"]) needs = "Genre: Casual";
+        else if (featureGated(r.id) && !featureOwned(r.id)) needs = FEATURE_ITEMS[r.id] || "Progressive Game Size";
+        if (needs) toast("Check Sent", r.name + " is researched and sent a check, but you can't use it until you receive " + needs + ".");
+    }
+
     // ---- Items -----------------------------------------------------------------------------------
     // Unlocks are rebuilt from the full received list every time (the server resends it on connect).
     function rebuildUnlocks() {
@@ -286,10 +411,34 @@
         });
     }
 
+    // Every custom engine already includes these. Marked as researched too, the game lists them twice.
+    function baseEngineParts() { return [Research.TwoDGraphicsV2, Research.linearStory, Research.saveGame]; }
+
+    // Also repairs saves and engines made before this was fixed.
+    function cleanEngineParts(comp) {
+        baseEngineParts().forEach(function (part) {
+            var at = Array.prototype.indexOf.call(comp.researchCompleted, part);
+            while (at !== -1) {
+                comp.researchCompleted.splice(at, 1);
+                at = Array.prototype.indexOf.call(comp.researchCompleted, part);
+            }
+        });
+        (comp.engines || []).forEach(function (engine) {
+            var seen = {};
+            if (!engine.parts) return;
+            engine.parts = engine.parts.filter(function (part) {
+                if (!part || seen[part.id]) return false;
+                seen[part.id] = true;
+                return true;
+            });
+        });
+    }
+
     function grantResearch(comp, researchId) {
         if (typeof Research === "undefined" || !Research.getAllItems) return;
         var r = Research.getAllItems().first(function (x) { return x && x.id === researchId; });
         if (!r) { console.warn("[GDT AP] unknown research", researchId); return; }
+        if (baseEngineParts().indexOf(r) !== -1) return;
         if (!comp.flags.apGranted) comp.flags.apGranted = {};
         if (comp.researchCompleted.indexOf(r) !== -1) return;
         comp.flags.apGranted[r.id] = true;
@@ -336,12 +485,57 @@
         if (typeof UI !== "undefined" && UI.updateStatusBar) { try { UI.updateStatusBar(comp); } catch (e) {} }
     }
 
+    // ---- Hiring -------------------------------------------------------------------------------------
+    // Staff Management is a training, not research. Finishing it allows hiring, but each hire also needs a license.
+    function noteStaffLicenses() {
+        var n = AP.staffLicenses;
+        if (n >= 4) return;
+        toast("Staff Licenses Needed", "Each new hire also needs a Staff License from the multiworld. You have " + n
+            + " of 4, so you can hire " + n + " more " + (n === 1 ? "person" : "people") + " for now.");
+    }
+
+    function hookStaffTraining() {
+        var course = typeof Training !== "undefined" && Training.managementL1;
+        if (!course || course._apHooked) return;
+        course._apHooked = true;
+        var origUse = course.canUse, origDone = course.complete;
+        course.canUse = function (character, comp) {
+            if (AP.connected && saveBelongs() && comp && comp.flags.apStaffTrained) return false;   // only taken once
+            return origUse.apply(this, arguments);
+        };
+        course.complete = function () {
+            var comp = company();
+            if (!AP.connected || !saveBelongs()) return origDone.apply(this, arguments);
+            comp.flags.apStaffTrained = true;
+            if (AP.staffLicenses < 1) {     // the game's own message would promise a hire you can't make yet
+                toast("Training Complete", "You've completed your management course, but you need a Staff License "
+                    + "from the multiworld before you can hire anyone.");
+                return undefined;
+            }
+            var result = origDone.apply(this, arguments);
+            noteStaffLicenses();
+            return result;
+        };
+        // The hiring button's hint says to take the training, which is wrong once it's done.
+        var hint = "You have to complete the Staff Management training before you can hire someone. "
+            + "Simply {0} on your player character to access the training menu.";
+        var origLocalize = String.prototype.localize;
+        String.prototype.localize = function () {
+            var comp = company();
+            if (String(this) === hint && AP.connected && comp && comp.flags && comp.flags.apStaffTrained && saveBelongs()) {
+                return "Staff Management is complete, but you need a Staff License from the multiworld to hire anyone.";
+            }
+            return origLocalize.apply(this, arguments);
+        };
+    }
+
     // Hiring cap: the game's own cap (1, 5 after Staff Management, 7 in the studio) limited by licenses.
     function enforceStaffCap() {
         var comp = company();
-        if (!comp || !comp.researchCompleted) return;
-        var vanilla = comp.currentLevel >= 4 ? 7
-            : (comp.researchCompleted.some(function (r) { return r && r.id === "Management1"; }) ? 5 : 1);
+        if (!comp || !comp.flags) return;
+        // above 1 before the flag is set means the training was finished while disconnected
+        if (comp.maxStaff > 1 || (comp.staff && comp.staff.length > 1)) comp.flags.apStaffTrained = true;
+        var vanilla = comp.currentLevel >= 4 ? 7 : (comp.flags.apStaffTrained ? 5 : 1);
         var cap = Math.min(vanilla, 1 + AP.staffLicenses);
         if (comp.maxStaff !== cap) {
             comp.maxStaff = cap;
@@ -360,7 +554,7 @@
     }
 
     // Vanilla content ids (from the game's code): anything else that shows up was added by a mod.
-    var VANILLA_TOPICS = ["Sports", "Military", "Medieval", "Space", "Racing", "Fantasy", "Pirate", "Sci-Fi", "Airplane", "Dungeon", "Martial Arts", "History", "Horror", "Business", "Transport", "Comedy", "Ninja", "Romance", "Movies", "Spy", "Detective", "Cyberpunk", "UFO", "Hospital", "Evolution", "Time Travel", "Life", "Virtual Pet", "Vocabulary", "Hunting", "Law", "Game Dev", "City", "School", "Fashion", "Zombies", "Hacking", "Government", "Prison", "Surgery", "Rythm", "Superheroes", "Post Apocalyptic", "Alternate History", "Vampire", "Werewolf", "Aliens", "Wild West", "Cooking", "Farming", "Crime", "Disasters", "Assassin", "Thief", "Colonization", "Construction", "Mythology", "Abstract", "Mad Science", "Extreme Sports", "Dystopian", "Expedition", "Technology"];
+    var VANILLA_TOPICS = ["Mystery", "Music", "Dance", "Sports", "Military", "Medieval", "Space", "Racing", "Fantasy", "Pirate", "Sci-Fi", "Airplane", "Dungeon", "Martial Arts", "History", "Horror", "Business", "Transport", "Comedy", "Ninja", "Romance", "Movies", "Spy", "Detective", "Cyberpunk", "UFO", "Hospital", "Evolution", "Time Travel", "Life", "Virtual Pet", "Vocabulary", "Hunting", "Law", "Game Dev", "City", "School", "Fashion", "Zombies", "Hacking", "Government", "Prison", "Surgery", "Rythm", "Superheroes", "Post Apocalyptic", "Alternate History", "Vampire", "Werewolf", "Aliens", "Wild West", "Cooking", "Farming", "Crime", "Disasters", "Assassin", "Thief", "Colonization", "Construction", "Mythology", "Abstract", "Mad Science", "Extreme Sports", "Dystopian", "Expedition", "Technology"];
     var VANILLA_PLATFORMS = ["PC", "G64", "TES", "Master V", "Gameling", "Vena Gear", "Vena Oasis", "Super TES", "Playsystem", "TES 64", "DreamVast", "Playsystem 2", "mBox", "gameSphere", "GS", "PPS", "mBox 360", "Nuu", "Playsystem 3", "grPhone", "grPad", "Wuu", "OYA", "mBox One", "Playsystem 4", "Swap", "mBox Next", "Playsystem 5"];
     var VANILLA_RESEARCH = ["2D Graphics V1", "2D Graphics V2", "2D Graphics V3", "2D Graphics V4", "2D Graphics V5", "3D Graphics V1", "3D Graphics V2", "3D Graphics V3", "3D Graphics V4", "3D Graphics V5", "3D Graphics V6", "3D Graphics V6 Project", "3D Graphics V7", "3D Graphics V7 Project", "AAA", "AAACustomHardware", "AAAMarketingCampaign", "AI Companions", "Achievements", "Advanced Physics", "Advanced body language", "Advanced cutscenes", "Basic Sound", "Basic physics", "Better dialogues", "BetterUI", "BoostL1", "BoostL2", "Branching story", "CasualGames", "Celebrity voice acting", "Character progression", "CoOp", "Custom Engine", "DRMV1", "DRMV2", "DRMV3", "DRMV4", "DRMV5", "DRMV6", "Day/Night Cycle", "Dialogue tree", "Dynamic Environment", "Dynamic World", "Easter Eggs", "Game Tutorials", "Grid", "Immersive story telling", "Interactive story", "LargeGames", "Level editor", "Linear story", "MMO", "Management1", "Marketing", "MediumSizeGames", "Mini Games", "Mod support", "Mono sound", "Moral choices", "MultiGenre", "MultiPlatform", "MultiPlatformOptimized", "Multiplayer", "New Topic", "No loading screens", "Online play", "Open world", "PatchGame", "ProductPlacement1", "Reactive quests", "Realistic Weather", "Realistic body language", "Rich Backstory", "Save to cloud", "Savegame", "Self learning AI", "Sequels", "Simple body language", "Simple cutscenes", "Soundtrack", "Stereo sound", "Stereoscopic 3D", "Surround sound", "TargetAudience", "Text Based", "Video playback", "Virtual economy", "Voice over", "WelcomeTraining", "codingContest", "designSpecialist", "designTraining2", "designTraining3", "expansionPack", "fmv", "hardware", "holisticTraining", "holisticTraining2", "mmoSupport", "opportunityInternet", "ownConvention", "postMortem", "researchTraining", "researchTraining2", "researchTraining3", "simpleAI", "speedTraining", "speedTraining2", "speedTraining3", "sublicenseEngines", "techSpecialist", "techTraining", "techTraining2", "vrHeadset"];
     var VANILLA_GENRES = ["Action", "Adventure", "RPG", "Simulation", "Strategy", "Casual"];
@@ -428,6 +622,10 @@
         var mc = AP.slotData.modded_content || {};
         AP.controlledTopics = {}; AP.controlledGenres = {};
         VANILLA_TOPICS.forEach(function (t) { AP.controlledTopics[t.toLowerCase()] = true; });
+        LATE_TOPICS.forEach(function (t) {
+            if (AP.seedLocations && AP.seedLocations[TOPIC_NAME_TO_LOC[t]]) AP.controlledTopics[t] = true;
+            else delete AP.controlledTopics[t];
+        });
         VANILLA_GENRES.forEach(function (g) { AP.controlledGenres[g.toLowerCase()] = true; });
         (mc.topics || []).forEach(function (n, i) {
             var o = moddedObject("topics", i);
@@ -695,13 +893,20 @@
 
     // ---- Game hooks ------------------------------------------------------------------------------
     function hookGame() {
+        hookStaffTraining();
         if (typeof UI !== "undefined" && typeof UI.pickTopicClick === "function" && !UI._apPickHooked) {
             UI._apPickHooked = true;
             var origPick = UI.pickTopicClick;
             UI.pickTopicClick = function (a) {
                 if (a === "research") AP.inResearchModal = true;
                 else if (arguments.length === 0 || a === undefined || a === null) AP.inResearchModal = false;
-                return origPick.apply(this, arguments);
+                var comp = company();
+                if (a !== "research" || !AP.connected || !comp || !comp.topics) return origPick.apply(this, arguments);
+                // The picker disables every topic the company owns, but here an owned topic can still be an
+                // unresearched check. While it draws, the company only "owns" what it has really researched.
+                var owned = comp.topics;
+                comp.topics = owned.filter(isResearched);
+                try { return origPick.apply(this, arguments); } finally { comp.topics = owned; }
             };
         }
         if (typeof UI !== "undefined" && typeof UI.showModMismatchDialog === "function" && !UI._apMismatchHooked) {
@@ -717,7 +922,11 @@
                 General.getTopicOrder = function () {
                     var list = origOrder.apply(this, arguments) || [];
                     return list.filter(function (t) {
-                        return t && (AP.inResearchModal ? !isResearched(t) : (!inSet(AP.controlledTopics, t) || inSet(AP.unlockedTopics, t)));
+                        if (!t) return false;
+                        if (AP.inResearchModal) return !isResearched(t);
+                        if (inSet(AP.controlledTopics, t)) return inSet(AP.unlockedTopics, t) || isBought(t);
+                        var comp = company();   // not in this seed: list it only if owned, or it draws as an empty "?"
+                        return !AP.connected || !comp || !comp.topics || comp.topics.indexOf(t) !== -1;
                     });
                 };
             }
@@ -744,7 +953,12 @@
                 var origGenres = General.getAvailableGenres;
                 General.getAvailableGenres = function () {
                     var list = origGenres.apply(this, arguments) || [];
-                    var filtered = list.filter(function (g) { return !inSet(AP.controlledGenres, g) || inSet(AP.unlockedGenres, g); });
+                    if (!AP.connected) return list;
+                    // The Genre item is the unlock, and the "Casual games" research is only a check, so start from every
+                    // genre: the game's own list would hide Casual until it's researched, even with the item.
+                    var filtered = GameGenre.getAll().filter(function (g) {
+                        return inSet(AP.controlledGenres, g) ? inSet(AP.unlockedGenres, g) : list.indexOf(g) !== -1;
+                    });
                     return filtered.length > 0 ? filtered : list;
                 };
             }
@@ -791,6 +1005,16 @@
                     return origGet.apply(this, arguments);
                 };
             });
+            var spy = DecisionNotifications.industrialSpyTopic;
+            if (spy && typeof spy.complete === "function") {
+                var origSpy = spy.complete;
+                spy.complete = function (choice) {
+                    var comp = company(), id = comp && comp.flags && comp.flags.industrialSpyTopicRef;
+                    var result = origSpy.apply(this, arguments);
+                    if (choice === 0 && id) recordBoughtTopic(comp, id);
+                    return result;
+                };
+            }
             [["moveToLevel2", 1], ["moveToLevel3", 2], ["moveToLevel4", 3]].forEach(function (pair) {
                 var dn = DecisionNotifications[pair[0]];
                 if (!dn || typeof dn.trigger !== "function") return;
@@ -813,6 +1037,7 @@
             GDT.on(GDT.eventKeys.gameplay.researchCompleted, function (e) {
                 try {
                     var r = e && e.researchItem;
+                    if (r) noteResearchCheck(r);
                     if (!r || r.id !== "New Topic" || !r.topicId || typeof Topics === "undefined") return;
                     var t = Topics.topics.first(function (x) { return x && x.id === r.topicId; });
                     if (!t) return;
@@ -863,7 +1088,12 @@
         try {
             hookGame();
             hookConsoles();
-            if (!AP.connected) return;
+            if (!AP.connected) { updateSaveWarning(true); return; }
+            var belongs = saveBelongs();
+            updateSaveWarning(belongs);
+            if (!belongs) return;
+            gateFeatures(company());
+            cleanEngineParts(company());
             updateConsoles();
             fireQueuedEvents();
             applyNewItems();
@@ -876,7 +1106,9 @@
 
     // ---- Connection --------------------------------------------------------------------------------
     function handlePacket(p, ui) {
-        if (p.cmd === "Connected") {
+        if (p.cmd === "RoomInfo") {
+            AP.seedName = p.seed_name || "";
+        } else if (p.cmd === "Connected") {
             AP.connecting = false; AP.connected = true;
             AP.mySlot = p.slot; AP.players = p.slot_info || {}; AP.slotData = p.slot_data || {};
             AP.checked = {}; AP.goalSent = false;
@@ -939,7 +1171,7 @@
         }
         var saved = {};
         try { saved = JSON.parse(localStorage.getItem("gdt-ap-connection") || "{}"); } catch (e) {}
-        var inUrl = input(saved.url || "ws://localhost:38281", "ws://host:port");
+        var inUrl = input(saved.url || "archipelago.gg:", "archipelago.gg:port");
         var inSlot = input(saved.slot || "", "Slot name");
         var inPass = input("", "Password", "password");
         var btn = document.createElement("button");
@@ -962,7 +1194,18 @@
             if (!copied) { try { copied = document.execCommand("copy"); } catch (e) {} }
             exportBtn.textContent = copied ? "Copied! Paste under \"Game Dev Tycoon:\" in your YAML" : "Copy the text below into your YAML";
         };
-        [title, st, goalLine, inUrl, inSlot, inPass, btn, exportBtn, exportBox].forEach(function (el) { box.appendChild(el); });
+        var saveBox = document.createElement("div");
+        saveBox.id = "gdt-ap-save";
+        saveBox.style.cssText = "display:none;margin-bottom:6px;padding:5px;background:#7f1d1d;font-size:12px;";
+        saveBox.textContent = "This save isn't part of this multiworld, so nothing is being sent or received. "
+            + "Start a new game, or:";
+        var useSave = document.createElement("button");
+        useSave.id = "gdt-ap-use-save";
+        useSave.textContent = "Use this save";
+        useSave.style.cssText = "display:block;width:100%;margin-top:4px;padding:3px;cursor:pointer;";
+        useSave.onclick = useThisSave;
+        saveBox.appendChild(useSave);
+        [title, st, goalLine, saveBox, inUrl, inSlot, inPass, btn, exportBtn, exportBox].forEach(function (el) { box.appendChild(el); });
         document.body.appendChild(box);
 
         var miniBtn = document.createElement("button");
@@ -974,6 +1217,9 @@
             box.style.display = hide ? "none" : "block";
             miniBtn.style.display = hide ? "block" : "none";
         }
+        function showBox() { if (box.style.display === "none") toggleBox(); }
+        function hideBox() { if (box.style.display !== "none") toggleBox(); }
+        AP.showBox = showBox;
         title.onclick = toggleBox;
         miniBtn.onclick = toggleBox;
         document.addEventListener("keydown", function (e) {
@@ -982,8 +1228,15 @@
 
         var retry = { wanted: false, refused: false, timer: null, delay: 2000 };
         var ui = {
-            refused: function (msg) { retry.refused = true; retry.wanted = false; ui.error(msg); },
-            connected: function () { btn.textContent = "Disconnect"; st.textContent = "Connected as " + inSlot.value.trim(); st.style.color = "#6f6"; },
+            refused: function (msg) { retry.refused = true; retry.wanted = false; ui.error(msg); showBox(); },
+            connected: function () {
+                btn.textContent = "Disconnect"; st.textContent = "Connected as " + inSlot.value.trim(); st.style.color = "#6f6";
+                try {   // remembered only once it works; the password never is
+                    localStorage.setItem("gdt-ap-connection", JSON.stringify({ url: inUrl.value.trim(), slot: inSlot.value.trim() }));
+                } catch (e) {}
+                miniBtn.style.borderColor = "#6f6";
+                hideBox();
+            },
             error: function (msg) { AP.connecting = false; btn.textContent = "Connect"; st.textContent = msg; st.style.color = "#f66"; },
             closed: function () { AP.connecting = false; AP.connected = false; btn.textContent = "Connect"; if (st.style.color !== "#f66") { st.textContent = "Disconnected"; st.style.color = "#aad"; } }
         };
@@ -1041,10 +1294,12 @@
                 return;
             }
             var url = inUrl.value.trim(), slot = inSlot.value.trim();
-            try { localStorage.setItem("gdt-ap-connection", JSON.stringify({ url: url, slot: slot })); } catch (e) {}
+            if (!slot) { ui.error("Enter your slot name first."); return; }
+            if (/:$/.test(url)) { ui.error("Add the room's port after the colon."); return; }
             retry.wanted = true; retry.refused = false; retry.delay = 2000;
             openSocket(url.indexOf("://") === -1 ? ["wss://" + url, "ws://" + url] : [url], 0, slot);
         };
+        if (saved.url && saved.slot && !/:$/.test(saved.url)) btn.click();   // reconnect to the last room
     }
 
     var uiTimer = setInterval(function () {
