@@ -1,18 +1,21 @@
 # Grounded
 
-Survive the backyard at insect size. **This world is still in development and is not playable yet.**
+Survive the backyard at insect size while your tools and gear recipes arrive from the multiworld.
 
 ## What gets randomized
 
-Lab keycards, upgrades and filler resources.
+Tier 2 and 3 axes and hammers, flippers, diving gear, the gas mask, ziplines, ladders, the smithing station, armor sets,
+weapon groups, Milk Molars and science. A locked recipe stays out of the Craft menu until its item arrives. Tier 1 tools
+are never locked, so a new game can always start.
 
 ## What counts as a check
 
-BURG.L chips and lab milestones.
+Discovering places on the map, collecting tech chips, and earning achievements. Grindy achievements only hold filler.
 
 ## Goal
 
-Finish the labs and return to human size.
+Finish the story (default), defeat a chosen boss or all six, deal with all three ant queens, finish a lab, or seal the
+haze canister.
 
 ## Options
 

@@ -1,7 +1,7 @@
 # Grounded randomizer: design notes
 
-Status: rebuilding from the UE4SS dump (Nov 2026). The old mod hooked eight functions that don't exist in the game,
-so it never did anything. The probe mod (`UE4SSMod/GroundedProbe`) reads what can only be read from the running game.
+Status: world, client and mod built (v0.2.0). Gating, grants, checks and the canister are verified in game. The area
+logic and a full playthrough are still to verify.
 
 ## Goals (one option; the normal ending is the default)
 - **Story ending** (default): finish the main story. `UAchievementsComponent.OnGameWon()` fires at the ending, which is the cleanest signal; to confirm with the probe.
@@ -65,3 +65,25 @@ so it never did anything. The probe mod (`UE4SSMod/GroundedProbe`) reads what ca
   - Bisected on 2026-11-22 with UE4SS v4.0.0-14 (experimental). Every hook off: fine. Every hook on except `HookInitGameState`: fine, with the bundled mods and GroundedProbe running. `HookInitGameState` (with `HookLoadMap`) on: black.
   - UE4SS v3.0.1 crashes Grounded about 30 s after the window opens, so stay on 4.x.
   - The mod must not use `RegisterInitGameStatePreHook`/`PostHook`; detect the world through `LoadMap`, `BeginPlay` or polling instead (GroundedProbe already does).
+
+## Recipe gating (tested 2026-11-22)
+
+- `PartyComponent.KnownCraftingRecipes` holds `FRecipeKnowledge` rows (`RecipeRowName`, `bReplaced`, `NumCrafted`).
+- Setting `bReplaced = true` on a row and calling `OnRep_KnownRecipesChanged()` removes that recipe from the Craft menu.
+  Setting it back restores it. Confirmed in game with Axe, Hammer and Shovel.
+- This is the planned way to make tools real items: a recipe stays hidden until its item arrives from the multiworld.
+- Still to test: recipes learned after the gate is applied, building recipes (`KnownBuildingRecipes`), and whether the
+  flag is written to the save. The mod should reapply the gate after every load either way.
+- Data tables load at the title screen. `DataTableFunctionLibrary:GetDataTableRowNames(table, out)` fills `out` as a
+  Lua array of FNames; read each with `ToString()`. The game has 338 crafting recipes, 457 building recipes, 18 tech
+  trees, 55 quests and 45 achievements.
+
+## Build v0.2 (verified 2026-11-22)
+
+- Recipes are gated with `bReplaced` and granted with `AddKnownCraftingRecipeByName` / `AddKnownBuildingRecipeByName`.
+- Checks: map discoveries, tech chips and achievements, 166 in total (see `Data.py`).
+- Achievements are met when `LastKnownStatValue` is above 0 and passes `ComparisonOperator` against `ConditionalValue`.
+- **Haze canister:** its achievement is "variable equals 0", which can't be told from not started. The mod reads
+  `BP_KeyedInteraction_GumPlug_HazeCanister_C.NumUsesRemaining` instead: 1 before sealing, 0 after. Confirmed by a real
+  seal in game: the mod sent the check within a second, and the achievement's stat stayed 0 throughout.
+- Area logic is deliberately strict. Places not known to be early count as Upper Yard, which can't make a seed unwinnable.
