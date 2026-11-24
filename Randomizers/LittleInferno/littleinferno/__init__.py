@@ -1,4 +1,4 @@
-from typing import Any, Dict, List
+from typing import Any
 from BaseClasses import Region, ItemClassification, Tutorial
 from worlds.AutoWorld import World, WebWorld
 from .Options import LittleInfernoOptions, VictoryGoal
@@ -24,8 +24,8 @@ class LittleInfernoWorld(World):
     web = LittleInfernoWeb()
     options_dataclass = LittleInfernoOptions
     options: LittleInfernoOptions
-    item_name_to_id: Dict[str, int] = ITEM_TABLE
-    location_name_to_id: Dict[str, int] = LOCATION_TABLE
+    item_name_to_id: dict[str, int] = ITEM_TABLE
+    location_name_to_id: dict[str, int] = LOCATION_TABLE
 
     def generate_early(self) -> None:
         # the All Combos goal needs the combos to be checks
@@ -68,7 +68,7 @@ class LittleInfernoWorld(World):
             )
 
     def create_items(self) -> None:
-        pool: List[LittleInfernoItem] = [self.create_item(f"Catalog {i} Unlock") for i in range(2, 8)]
+        pool: list[LittleInfernoItem] = [self.create_item(f"Catalog {i} Unlock") for i in range(2, 8)]
         pool += [self.create_item("Express Delivery Stamps (+10)") for _ in range(6)]
         total_locs = len(self.multiworld.get_locations(self.player))
         while len(pool) < total_locs:
@@ -84,7 +84,7 @@ class LittleInfernoWorld(World):
             state.has(f"Catalog {i} Unlock", self.player) for i in range(2, 8)
         )
 
-    def fill_slot_data(self) -> Dict[str, Any]:
+    def fill_slot_data(self) -> dict[str, Any]:
         # Client.py reads "goal" to decide when to send victory
         return {
             "goal": int(self.options.goal.value),

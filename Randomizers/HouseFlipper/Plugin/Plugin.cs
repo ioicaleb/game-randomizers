@@ -18,7 +18,7 @@ using UnityEngine;
 
 namespace HouseFlipperArchipelago
 {
-    [BepInPlugin("com.sotrando.houseflipper.ap", "House Flipper Archipelago", "2.4.0")]
+    [BepInPlugin("com.sotrando.houseflipper.ap", "House Flipper Archipelago", "0.9.0")]
     public class Plugin : BaseUnityPlugin
     {
         // ---- location ids (must match houseflipper/Locations.py) ----

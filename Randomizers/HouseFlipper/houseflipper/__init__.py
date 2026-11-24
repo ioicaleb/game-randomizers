@@ -1,4 +1,4 @@
-from typing import Any, Dict, List
+from typing import Any
 from BaseClasses import Region, ItemClassification, Tutorial
 from worlds.AutoWorld import World, WebWorld
 from .Options import HouseFlipperOptions
@@ -65,8 +65,8 @@ class HouseFlipperWorld(World):
     web = HouseFlipperWeb()
     options_dataclass = HouseFlipperOptions
     options: HouseFlipperOptions
-    item_name_to_id: Dict[str, int] = ITEM_TABLE
-    location_name_to_id: Dict[str, int] = LOCATION_TABLE
+    item_name_to_id: dict[str, int] = ITEM_TABLE
+    location_name_to_id: dict[str, int] = LOCATION_TABLE
 
     def create_item(self, name: str) -> HouseFlipperItem:
         code = self.item_name_to_id[name]
@@ -120,7 +120,7 @@ class HouseFlipperWorld(World):
         t3.connect(t4, rule=lambda state: state.has("Building & Demolition Tool", self.player))
 
     def create_items(self) -> None:
-        pool: List[HouseFlipperItem] = []
+        pool: list[HouseFlipperItem] = []
         for k in (
             "Mop & Window Squeegee",
             "Paint Roller",
@@ -152,7 +152,7 @@ class HouseFlipperWorld(World):
                 "Tier 4 Contracts", self.player
             )
 
-    def fill_slot_data(self) -> Dict[str, Any]:
+    def fill_slot_data(self) -> dict[str, Any]:
         return {
             "goal": self.options.goal.value,
             "cash_target": self.options.cash_target.value * 100000,

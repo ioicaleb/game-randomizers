@@ -1,4 +1,4 @@
-from typing import Any, Dict
+from typing import Any
 
 from BaseClasses import ItemClassification, Region, Tutorial
 from worlds.AutoWorld import WebWorld, World
@@ -43,8 +43,8 @@ class RetroRewindWorld(World):
     web = RetroRewindWeb()
     options_dataclass = RetroRewindOptions
     options: RetroRewindOptions
-    item_name_to_id: Dict[str, int] = ITEM_TABLE
-    location_name_to_id: Dict[str, int] = LOCATION_TABLE
+    item_name_to_id: dict[str, int] = ITEM_TABLE
+    location_name_to_id: dict[str, int] = LOCATION_TABLE
 
     def create_item(self, name: str) -> RetroRewindItem:
         return RetroRewindItem(name, classification(name), ITEM_TABLE[name], self.player)
@@ -114,7 +114,7 @@ class RetroRewindWorld(World):
     def set_rules(self) -> None:
         self.multiworld.completion_condition[self.player] = lambda s: s.has("Victory", self.player)
 
-    def fill_slot_data(self) -> Dict[str, Any]:
+    def fill_slot_data(self) -> dict[str, Any]:
         return {
             "target_store_level": int(self.options.target_store_level.value),
             "the_grudge": int(self.options.the_grudge.value),

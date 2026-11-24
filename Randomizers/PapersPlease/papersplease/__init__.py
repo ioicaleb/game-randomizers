@@ -1,4 +1,4 @@
-from typing import Any, Dict
+from typing import Any
 
 from BaseClasses import ItemClassification, Region, Tutorial
 from worlds.AutoWorld import WebWorld, World
@@ -27,8 +27,8 @@ class PapersPleaseWorld(World):
     web = PapersPleaseWeb()
     options_dataclass = PapersPleaseOptions
     options: PapersPleaseOptions
-    item_name_to_id: Dict[str, int] = ITEM_TABLE
-    location_name_to_id: Dict[str, int] = LOCATION_TABLE
+    item_name_to_id: dict[str, int] = ITEM_TABLE
+    location_name_to_id: dict[str, int] = LOCATION_TABLE
 
     def create_item(self, name: str) -> PapersPleaseItem:
         return PapersPleaseItem(name, classification(name), ITEM_TABLE[name], self.player)
@@ -58,7 +58,7 @@ class PapersPleaseWorld(World):
     def set_rules(self) -> None:
         self.multiworld.completion_condition[self.player] = lambda s: s.has("Victory", self.player)
 
-    def fill_slot_data(self) -> Dict[str, Any]:
+    def fill_slot_data(self) -> dict[str, Any]:
         key = self.options.goal.current_key
         return {"goal": key, "goal_ending": GOAL_ENDINGS.get(key, "")}
 

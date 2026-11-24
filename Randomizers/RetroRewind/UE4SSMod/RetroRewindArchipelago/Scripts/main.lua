@@ -9,6 +9,7 @@
 -- filled in). A second "post" callback is never called, so every hook here uses a single callback.
 
 local DIR = "ue4ss/Mods/RetroRewindArchipelago/"
+local MOD_VERSION = "0.9.0"
 
 ---------------------------------------------------------------------------------------------------------------------
 -- small helpers

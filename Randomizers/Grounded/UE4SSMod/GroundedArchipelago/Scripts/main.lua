@@ -9,6 +9,7 @@
 -- A gated recipe is hidden with FRecipeKnowledge.bReplaced, so the game keeps its normal record of what you've learned.
 
 local DIR = "ue4ss/Mods/GroundedArchipelago/"
+local MOD_VERSION = "0.9.0"
 
 local function log(msg)
     local f = io.open(DIR .. "ap_log.txt", "a")

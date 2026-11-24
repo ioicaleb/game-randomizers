@@ -22,7 +22,7 @@ using UnityEngine;
 
 namespace PapersPleaseArchipelago
 {
-    [BepInPlugin("com.ioicaleb.papersplease.ap", "Papers, Please Archipelago", "0.1.0")]
+    [BepInPlugin("com.ioicaleb.papersplease.ap", "Papers, Please Archipelago", "0.9.0")]
     public class Plugin : BasePlugin
     {
         internal static ManualLogSource L = null!;
