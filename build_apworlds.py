@@ -24,7 +24,6 @@ OLD_NAMES = {
     "littleinferno": ("little_inferno", "littleInferno"),
     "papersplease": ("papersPlease",),
     "retrorewind": ("retro_rewind", "retroRewind"),
-    "shadowsoverloathing": ("shadows_over_loathing", "shadowsOverLoathing"),
     "stickoftruth": ("spsot", "stickOfTruth"),
 }
 
