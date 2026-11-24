@@ -102,6 +102,9 @@ ITEM_TABLE = {
     "Platform: OYA": 20121,
     "Platform: mBox One": 20122,
     "Platform: PlaySystem 4": 20123,
+    "Platform: Swap": 20124,
+    "Platform: mBox Next": 20125,
+    "Platform: PlaySystem 5": 20126,
     "Business: Target Audience": 20130,
     "Business: Marketing": 20131,
     "Business: Sequels": 20132,
@@ -172,6 +175,9 @@ ITEM_TABLE = {
     "Retire Platform: OYA": 20421,
     "Retire Platform: mBox One": 20422,
     "Retire Platform: PlaySystem 4": 20423,
+    "Retire Platform: Swap": 20424,
+    "Retire Platform: mBox Next": 20425,
+    "Retire Platform: PlaySystem 5": 20426,
 }
 
 # Modded content: numbered slots, mapped in game to the names listed in the player's modded_content option.

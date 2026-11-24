@@ -61,9 +61,27 @@ the player badly underprepared but able to try it.
 - Script bodies use checksums for names, so a test needs our own QB compiler. Writing one is the next step for
   question 1.
 
+## Own script code runs (2026-11-24)
+
+- Script names are QB keys: the bitwise NOT of CRC-32 over the lower-case name (`printf` = `0x2DE8C60E`). Archive
+  entries are keyed the same way by path.
+- A script file is a 28-byte header (flags, file size, fixed 20 bytes) followed by items. Each item is `u32` type
+  (`0x00070400` script, `0x000A0400` struct), name key, file key, data offset and next. A script's data is
+  `0xBABEFACE`, uncompressed size, compressed size and the body; equal sizes mean it is stored uncompressed.
+- Bodies are token streams: `0x01` new line, `0x16` name, `0x17` integer, `0x1B` string, `0x07` `=`, `0x0E`/`0x0F`
+  brackets, `0x47`/`0x48` if/else with a 16-bit offset, `0x24` end of script, and so on.
+- Test: our own assembler rebuilt `modding_callbacks.qb` with an added `Printf` that computes `2 + 3` and a brand-new
+  script, appended to `qb.pab.wpc` with its table entry repointed. The game's `debug.txt` showed both lines
+  ("Claude AP test: 2 + 3 = 5", "Claude AP test: a new script ran.").
+- But that run then stalled after listing user mods, while the untouched archive starts normally. The rebuilt file or
+  the appended position is probably wrong somewhere (alignment, the struct item, or a size the loader checks). The
+  test copy's archive is restored.
+- ReTHAWed's other mod types can't run code: music packs only supply arrays, and level mods load with their level.
+  So custom code will come from patching ReTHAWed's own script archive before launch.
+
 ## Questions to answer
 
-1. Can a `UserMods` script load custom code, or is another hook needed?
+1. Answered: patch the script archive (see above). Find why the patched run stalls.
 2. Can a zone transition be blocked and reopened safely while the game is running?
 3. Can individual abilities be disabled and restored, and which ones change play the most?
 4. Which goals can be done out of story order?

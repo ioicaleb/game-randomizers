@@ -109,8 +109,8 @@ suits the "short lucky path": the right clue items could lead to him early, with
 ### Open questions
 
 1. Is the save layout the same as the in-memory layout? If so, a memory client can find career state from it.
-2. Which addresses hold specialists, gear and promotions? Compare saves taken before and after each one changes.
-3. Can ship classes and specialists be blocked while the game runs, or only removed after the game grants them?
+2. Answered below: see "Career memory map".
+3. Can ship classes be blocked while the game runs, or only removed after the game grants them?
 
 ## Live memory (2026-11-24)
 
@@ -136,10 +136,55 @@ suits the "short lucky path": the right clue items could lead to him early, with
 | Ammunition | Chain Shot, Grape Shot | 2 items |
 | Ranks | Captain to Duke, per nation | Checks, not items |
 
+## Career memory map (confirmed 2026-11-24)
+
+Found by reading the running game's code (the file on disk is compressed, so the code was read from memory; nothing
+was changed on disk) and confirmed by writing each value and checking the Status pages in the test copy.
+
+| Address | Type | Meaning |
+|---|---|---|
+| `0x869A88` | `u16` x 4 | Rank per nation: Spain, England, France, Holland. 1 = no rank, 2 = Captain ... 9 = Duke. Writing 3 for England showed "English: Major (2/8)" |
+| `0x869AB0` | `u32` | Crew |
+| `0x869AB4` | `u32` | Gold |
+| `0x869B1C` | `u16` | Lost relatives found (0-4, each worth 4 quest points) |
+| `0x869B1E` | `u16` | Lost cities found (0-4, each worth 4 quest points) |
+| `0x869B20` | `u8` x 17 | Special items, in the order of `[PROP1]` in `text.ini`. 0 = none, 1 = basic, 2 = improved |
+| `0x869B34` | `u32` | Specialists bit field, bit order as `[SPEC]`: Carpenter, Sailmaker, Cooper, Gunner, Surgeon, Navigator, Quartermaster, Cook |
+| `0x814324` | `u16` | Flagship upgrades bit field, bit order as `[UPGRADE]`: Copper Plating, Cotton Sails, Triple Hammocks, Iron Scantlings, Chain Shot, Grape Shot, Fine-Grain Powder, Bronze Cannon |
+| `0x862014` | 9 x 28 bytes | Famous pirates: Morgan, Blackbeard, Kidd, Lafitte, Bonnet, L'Olonnais, Brasiliano, Roberts, Rackham. `+0` (`u32`) = 0 when defeated; `+4` bit 0 = treasure found |
+
+Special item order: Swords, Pistol, Vest (armor), Fencing Shirt, Spyglass, Rutter, Weather Glass, Fiddle, Disguise,
+Medicine, Native Artifact, Religious Item, Jewelry, Dancing Shoes, Hat, Lockpicking Kit, Signaling Mirror. The
+lockpick escape code reads `0x869B2F`, item 15, which pins the order.
+
+Notes:
+
+- Writing a specialist bit took effect at once: adding the Cooper raised food from 2 to 3 months.
+- `0x814324` held `0x38` in the test save before any write and showed no upgrade icons, so it may be one of several
+  fleet slots, or the upper bits mean something else. Writing `0x03` showed two upgrade icons on the flagship. Confirm
+  what happens when the flagship changes.
+- Romance and villain progress are not mapped yet.
+
+### Item finds as checks (not used)
+
+Special items bought or given in game were considered as checks, but once the multiworld has sent the improved
+version, the game stops offering that kind, so the check could never be reached. The world takes those finds back
+instead (see Keep Game Finds).
+
+## World and client (0.1.0, untested in game)
+
+`sidmeierspirates/` holds the world: 50 items (34 progressive special item steps, 8 specialists, 8 upgrades) plus
+Chests of Gold, and 58 checks (32 promotions, 9 pirates, 9 treasures, 4 relatives, 4 lost cities). Goals: reunite
+the family (default), defeat a chosen number of famous pirates, or reach Duke. Logic counts dueling, gunnery and
+sailing tools for the higher ranks, the stronger pirates and the last two relatives and cities. Tests pass.
+
+The client follows Little Inferno: `/proc/<pid>/mem` on Linux and `ReadProcessMemory` on Windows. On Linux this needs
+`ptrace_scope` 0 (the setup guide says so), because the client doesn't start the game. Its read, block, refund and
+gold logic was checked against fake memory laid out like the test save.
+
 ### Next steps
 
-1. Find the special item, specialist and upgrade fields. Setting the 16 values after cannon to 1 changed nothing
-   on the Status screen, so they are elsewhere. Gold written to `0x869AB4` showed in the sailing HUD at once.
-2. Find promotion, family, famous pirate and treasure state the same way.
-3. Decide how to block an item the game grants on its own: take it back and send the check instead.
-
+1. Play test with the client: confirm checks fire, gifts are taken back and refunded, and gold arrives.
+2. Confirm the flagship upgrade field when the flagship changes, and what the `0x38` seen in the test save meant.
+3. Map romance and villain progress (possible extra checks, and a Montalban goal).
+4. Decide whether a save should be bound to its multiworld, as Game Dev Tycoon does.

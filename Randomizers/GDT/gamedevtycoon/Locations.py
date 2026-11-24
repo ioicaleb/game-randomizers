@@ -216,6 +216,9 @@ CONSOLES = [
     "OYA",
     "mBox One",
     "PlaySystem 4",
+    "Swap",
+    "mBox Next",
+    "PlaySystem 5",
 ]
 CONSOLE_LOCATIONS = {f"Release a Game on {c}": 10900 + i for i, c in enumerate(CONSOLES) if c}
 LOCATION_TABLE.update(CONSOLE_LOCATIONS)
