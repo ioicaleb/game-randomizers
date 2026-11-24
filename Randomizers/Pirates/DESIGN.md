@@ -112,3 +112,34 @@ suits the "short lucky path": the right clue items could lead to him early, with
 2. Which addresses hold specialists, gear and promotions? Compare saves taken before and after each one changes.
 3. Can ship classes and specialists be blocked while the game runs, or only removed after the game grants them?
 
+## Live memory (2026-11-24)
+
+`tools/wine_memory.py` runs with a Windows Python inside the game's Wine prefix and finds, reads or writes memory.
+
+- **Reading memory works from inside the game's Wine prefix.** A Windows program in the same prefix can use
+  `ReadProcessMemory` and `WriteProcessMemory`. A Linux process can't, because the game's parent is `init` and
+  `ptrace_scope` is 1. On Linux the client must therefore run inside the prefix (as players already do for other
+  memory-reading Archipelago clients), or ship a small Windows helper.
+- **Career data is at fixed addresses.** Crew (`u32`) is at `0x869AB0` and gold (`u32`) at `0x869AB4`, followed by food,
+  luxuries, goods, spice, sugar and cannon. They stayed put
+  across a restart and a different save.
+- The save is mostly a copy of the memory block starting at `0x868F69`, but variable-length fields shift later
+  offsets. Decode fields from memory, and use saves only as hints.
+
+## Item pool from the game's encyclopedia
+
+| Group | Entries | As items |
+|---|---|---|
+| Special items | 17 categories, basic and improved: swords, pistols, armor, fencing shirts, spyglasses, rutters, weather instruments, musical instruments, disguises, medicines, native artifacts, religious items, jewelry, dancing shoes, headgear, lockpicks, signaling devices | 17 progressive items, two levels each |
+| Specialists | Carpenter, Cook, Cooper, Gunner, Navigator, Sailmaker, Surgeon, Quartermaster | 8 items |
+| Ship upgrades | Bronze Cannon, Copper Plating, Cotton Sails, Fine-Grain Powder, Iron Scantlings, Triple Hammocks | 6 items |
+| Ammunition | Chain Shot, Grape Shot | 2 items |
+| Ranks | Captain to Duke, per nation | Checks, not items |
+
+### Next steps
+
+1. Find the special item, specialist and upgrade fields. Setting the 16 values after cannon to 1 changed nothing
+   on the Status screen, so they are elsewhere. Gold written to `0x869AB4` showed in the sailing HUD at once.
+2. Find promotion, family, famous pirate and treasure state the same way.
+3. Decide how to block an item the game grants on its own: take it back and send the check instead.
+
