@@ -128,6 +128,7 @@ L4_KEYS = [
     "Feature #30",
     "Research Game Size: AAA",
     "Research Expansion Packs",
+    "R&D: ",
     "Achievement: Professional",
     "Achievement: Legend",
     "Achievement: Diamond",
@@ -198,6 +199,8 @@ UNUSED_ITEMS = {"Platform: mPad", "Retire Platform: mPad", "2D Graphics V2", "Li
 # (Story events used to be missable; now each has an "Event: X" item that makes it happen, so none are.)
 # Needs an MMO on sale, which the game may never offer in a run.
 MISSABLE: set = {"Research Expansion Packs"}
+# Own Convention needs 1M fans, or opens for everyone from this year on.
+OWN_CONVENTION_YEAR = 23
 
 # Locations that need hired staff: (licenses needed, office upgrades needed)
 STAFF_RULES = {
@@ -314,7 +317,9 @@ class GDTWorld(World):
                 continue  # slot not used by this player's mods
             region = tiers[_tier(loc_name)]
             loc = GDTLocation(self.player, loc_name, loc_id, region)
-            if loc_name in MISSABLE:
+            if loc_name in MISSABLE or (
+                loc_name == "R&D: Own Convention" and self.options.retirement_year.value < OWN_CONVENTION_YEAR
+            ):
                 loc.progress_type = LocationProgressType.EXCLUDED
             if loc_name in STAFF_RULES:
                 licenses, offices = STAFF_RULES[loc_name]

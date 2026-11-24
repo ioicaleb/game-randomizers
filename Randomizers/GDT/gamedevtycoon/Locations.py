@@ -186,6 +186,17 @@ LOCATION_TABLE = {
     "Research Multi-Genre": 10823,
     "Research Multi-Platform": 10824,
     "Research Expansion Packs": 10825,
+    # R&D lab projects (the AAA project is "Research Game Size: AAA" above)
+    "R&D: Internet Opportunities": 10830,
+    "R&D: Grid": 10831,
+    "R&D: Own Convention": 10832,
+    "R&D: Sublicense Engines": 10833,
+    "R&D: Hardware Lab": 10834,
+    "R&D: MMO": 10835,
+    "R&D: 3D Graphics V6": 10836,
+    "R&D: 3D Graphics V7": 10837,
+    "R&D: AAA Marketing Campaign": 10838,
+    "R&D: AAA Custom Hardware": 10839,
 }
 
 # One check per console: release a game on it (the real console, or the fan build if it was cancelled/retired).

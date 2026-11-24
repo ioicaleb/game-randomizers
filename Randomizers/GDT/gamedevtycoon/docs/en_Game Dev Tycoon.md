@@ -13,7 +13,8 @@ researched something you can't use yet.
 
 ## What counts as a check
 
-Cash and fan milestones, game releases, console releases, research, hires, story events and achievements.
+Cash and fan milestones, game releases, console releases, research, R&D lab projects, hires, story events and
+achievements.
 
 ## Consoles
 
