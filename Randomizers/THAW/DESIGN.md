@@ -73,15 +73,27 @@ the player badly underprepared but able to try it.
 - Test: our own assembler rebuilt `modding_callbacks.qb` with an added `Printf` that computes `2 + 3` and a brand-new
   script, appended to `qb.pab.wpc` with its table entry repointed. The game's `debug.txt` showed both lines
   ("Claude AP test: 2 + 3 = 5", "Claude AP test: a new script ran.").
-- But that run then stalled after listing user mods, while the untouched archive starts normally. The rebuilt file or
-  the appended position is probably wrong somewhere (alignment, the struct item, or a size the loader checks). The
-  test copy's archive is restored.
+- The first patched run stalled because my decompressor filled its window with zeros. The window starts filled with
+  spaces; with zeros, a `begin` token (`0x20`) in the callback runner came out as `0x00` and the game hung there. With
+  the fix, a fully rebuilt file runs and startup completes. Appending to `qb.pab.wpc` is safe.
+- `tools/thaw_qb.py` lists, disassembles and searches the scripts, naming checksums from the game's own strings.
+
+### Talking to the client through `rethawed.ini`
+
+- Scripts can read and write ReTHAWed's settings file in the game folder with `RT_GetINIValue`, `RT_SetINIValue`
+  and the string and checksum versions. The result comes back as `<value>`.
+- Test: a startup script read `Ping=7` written from outside, and its `RT_SetINIValue` created `rethawed.ini` with
+  `[Claude] Tick=0` at once. So the file can carry items in and checks out, with no memory access.
+- Not yet shown: whether the game re-reads the file while running. A script started with `SpawnScriptLater` during
+  startup never ran (probably cleared when the front end loads), so the next test needs a script that keeps running
+  during play, started from a gameplay or level script.
+
 - ReTHAWed's other mod types can't run code: music packs only supply arrays, and level mods load with their level.
   So custom code will come from patching ReTHAWed's own script archive before launch.
 
 ## Questions to answer
 
-1. Answered: patch the script archive (see above). Find why the patched run stalls.
+1. Answered: patch the script archive (see above).
 2. Can a zone transition be blocked and reopened safely while the game is running?
 3. Can individual abilities be disabled and restored, and which ones change play the most?
 4. Which goals can be done out of story order?
