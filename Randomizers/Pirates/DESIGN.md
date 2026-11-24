@@ -163,7 +163,13 @@ Notes:
 - `0x814324` held `0x38` in the test save before any write and showed no upgrade icons, so it may be one of several
   fleet slots, or the upper bits mean something else. Writing `0x03` showed two upgrade icons on the flagship. Confirm
   what happens when the flagship changes.
-- Romance and villain progress are not mapped yet.
+- **Romance:** the city table at `0x85BF74` has 44 records of `0x94` bytes; `+4` (`u16`) is that city's romance level
+  in hearts. The Status page shows the best one: 3 hearts with a beautiful daughter in Cumana counted 5 of 10 points.
+  Record `+0x18` onward belongs to the same city (`+0` the upgrade offer seed seen in the shipwright code).
+- **Villains (partly mapped):** the Status page reads `0x85A648` (`u32`), map-piece bits `0x100 << i` in `0x85A758`
+  for four villains, and bit `0x80000` of `0x85A164`, which shows them all. Writing `0x85A648 = 1` with bit `0x200`
+  gave 6/10 and three map pieces; `0x85A648 = 2` with no bits gave 8/10 and a whole map. These look like a quest stage
+  plus map pieces rather than a simple count, so watch them change in real play before using them.
 
 ### Item finds as checks (not used)
 
@@ -171,12 +177,13 @@ Special items bought or given in game were considered as checks, but once the mu
 version, the game stops offering that kind, so the check could never be reached. The world takes those finds back
 instead (see Keep Game Finds).
 
-## World and client (0.1.0, untested in game)
+## World and client (0.2.0, untested in game)
 
 `sidmeierspirates/` holds the world: 50 items (34 progressive special item steps, 8 specialists, 8 upgrades) plus
-Chests of Gold, and 58 checks (32 promotions, 9 pirates, 9 treasures, 4 relatives, 4 lost cities). Goals: reunite
-the family (default), defeat a chosen number of famous pirates, or reach Duke. Logic counts dueling, gunnery and
-sailing tools for the higher ranks, the stronger pirates and the last two relatives and cities. Tests pass.
+Chests of Gold, and 61 checks (32 promotions, 9 pirates, 9 treasures, 4 relatives, 4 lost cities, 3 romance).
+Goals: reunite the family (default), defeat a chosen number of famous pirates, or reach Duke. Logic counts dueling,
+gunnery and sailing tools for the higher ranks, the stronger pirates and the last two relatives and cities, and the
+third heart of romance needs Dancing Shoes. Tests pass.
 
 The client follows Little Inferno: `/proc/<pid>/mem` on Linux and `ReadProcessMemory` on Windows. On Linux this needs
 `ptrace_scope` 0 (the setup guide says so), because the client doesn't start the game. Its read, block, refund and
@@ -186,5 +193,6 @@ gold logic was checked against fake memory laid out like the test save.
 
 1. Play test with the client: confirm checks fire, gifts are taken back and refunded, and gold arrives.
 2. Confirm the flagship upgrade field when the flagship changes, and what the `0x38` seen in the test save meant.
-3. Map romance and villain progress (possible extra checks, and a Montalban goal).
+3. Watch the villain fields change in real play, then add villain checks and a Montalban goal. Romance levels can
+   be checks now (see the memory map).
 4. Decide whether a save should be bound to its multiworld, as Game Dev Tycoon does.

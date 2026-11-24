@@ -5,6 +5,7 @@
     10200 + n                    famous pirate n's treasure found: bit 0 of 0x862018 + n * 28
     10300 + k                    k + 1 relatives found: u16 at 0x869B1C
     10400 + k                    k + 1 lost cities found: u16 at 0x869B1E
+    10500 + k                    romance reaches k + 1 hearts with any daughter: u16 at 0x85BF78 + city * 0x94
 """
 from typing import NamedTuple
 
@@ -17,6 +18,7 @@ PIRATE_BASE = 10100
 TREASURE_BASE = 10200
 RELATIVE_BASE = 10300
 CITY_BASE = 10400
+ROMANCE_BASE = 10500
 
 NATIONS = ["Spanish", "English", "French", "Dutch"]
 # rank value in memory -> title. 1 means no rank.
@@ -26,6 +28,7 @@ FAMOUS_PIRATES = ["Henry Morgan", "Blackbeard", "Captain Kidd", "Jean Lafitte", 
                   "Roc Brasiliano", "Bart Roberts", "Jack Rackham"]
 RELATIVES = 4
 LOST_CITIES = 4
+ROMANCE_HEARTS = 3
 
 
 class PiratesLocation(Location):
@@ -49,6 +52,8 @@ for _k in range(RELATIVES):
     LOCATION_TABLE[f"Relative Rescued {_k + 1}"] = LocationData(RELATIVE_BASE + _k, "Family")
 for _k in range(LOST_CITIES):
     LOCATION_TABLE[f"Lost City Found {_k + 1}"] = LocationData(CITY_BASE + _k, "Lost Cities")
+for _k in range(ROMANCE_HEARTS):
+    LOCATION_TABLE[f"Romance: {_k + 1} Heart{'s' if _k else ''}"] = LocationData(ROMANCE_BASE + _k, "Romance")
 
 location_name_to_id: dict[str, int] = {name: data.id for name, data in LOCATION_TABLE.items()}
 

@@ -12,6 +12,7 @@ at fixed addresses (../DESIGN.md, "Career memory map"):
     0x869B34  u32        specialists bit field
     0x814324  u16        flagship upgrades bit field (low 8 bits)
     0x862014  9 x 28     famous pirates: +0 u32 is 0 once defeated, +4 bit 0 = treasure found
+    0x85BF74  44 x 0x94  cities: +4 u16 is the romance level (hearts) with that governor's daughter
 """
 import asyncio
 import json
@@ -25,7 +26,7 @@ from CommonClient import ClientCommandProcessor, CommonContext, get_base_parser,
 from .Items import (GAME, GOLD_AMOUNT, GOLD_ID, SPECIAL_BASE, SPECIAL_ITEMS, SPECIALIST_BASE, SPECIALISTS,
                     UPGRADE_BASE, UPGRADES)
 from .Locations import (CITY_BASE, FAMOUS_PIRATES, LOST_CITIES, NATIONS, PIRATE_BASE, PROMOTION_BASE, RANKS,
-                        RELATIVE_BASE, RELATIVES, TREASURE_BASE)
+                        RELATIVE_BASE, RELATIVES, ROMANCE_BASE, ROMANCE_HEARTS, TREASURE_BASE)
 
 EXE = "pirates!.exe"
 RANK_ADDR = 0x869A88
@@ -38,6 +39,9 @@ SPECIALIST_ADDR = 0x869B34
 UPGRADE_ADDR = 0x814324
 PIRATE_ADDR = 0x862014
 PIRATE_SIZE = 28
+CITY_TABLE = 0x85BF74
+CITY_SIZE = 0x94
+CITIES = 44
 DUKE = max(RANKS)
 GOAL_FAMILY, GOAL_PIRATES, GOAL_DUKE = 0, 1, 2
 
@@ -189,6 +193,8 @@ class Career:
         recs = [raw[i * PIRATE_SIZE:(i + 1) * PIRATE_SIZE] for i in range(len(FAMOUS_PIRATES))]
         self.defeated = [struct.unpack_from("<I", r, 0)[0] == 0 for r in recs]
         self.treasure = [bool(r[4] & 1) for r in recs]
+        cities = mem.read(CITY_TABLE, CITY_SIZE * CITIES)
+        self.hearts = max(struct.unpack_from("<H", cities, c * CITY_SIZE + 4)[0] for c in range(CITIES))
         # each pirate record has a non-zero id word at +10 once a career is set up
         self.valid = (all(struct.unpack_from("<H", r, 10)[0] for r in recs) and 0 < self.crew < 100000
                       and all(v <= 2 for v in self.special) and self.relatives <= RELATIVES
@@ -202,6 +208,7 @@ class Career:
         found |= {TREASURE_BASE + i for i, t in enumerate(self.treasure) if t}
         found |= {RELATIVE_BASE + k for k in range(min(self.relatives, RELATIVES))}
         found |= {CITY_BASE + k for k in range(min(self.cities, LOST_CITIES))}
+        found |= {ROMANCE_BASE + k for k in range(min(self.hearts, ROMANCE_HEARTS))}
         return found
 
 

@@ -91,18 +91,55 @@ the player badly underprepared but able to try it.
 - ReTHAWed's other mod types can't run code: music packs only supply arrays, and level mods load with their level.
   So custom code will come from patching ReTHAWed's own script archive before launch.
 
-### Finding a script that keeps running (open)
+### A live two-way channel (working, 2026-11-24)
 
 - `[Debug] Autolaunch=freeskate`, `AutolaunchLevel=Z_HO` and `AutolaunchGame=singlesession` in `rethawed.ini` start
-  the game straight into free skate, which makes in-level tests possible without driving the menus. In that mode
-  startup turns script `Printf` off, so tests should write to the INI instead of the log.
-- Hooking the time-of-day setup script (`0xD99EE043` in `tod_manager.qb`) stalls the level load at "Setting up TOD
-  systems" at high CPU. The unmodified game gets past it. Tried: a stub that calls a copy of the original, a
-  single-pass script with no loop, and appending a full replacement under the same name. All three stall.
-- Not yet tested: whether merely appending an item to `tod_manager.qb` breaks it (that file has many filled-in
-  structs), or whether a different hook works. Moving existing items needs their inner pointers fixed, so edits
-  should leave existing bytes in place.
-- `tools/research/qbasm.py` is the small assembler used for these tests.
+  the game straight into free skate, so in-level tests need no menu driving. Script `Printf` is off in that mode.
+- **Hook:** the time-of-day setup script (`0xD99EE043` in `tod_manager.qb`) runs when a level loads. A replacement
+  appended under the same name takes over, and its added lines kill any old copy of our loop and start a new one with
+  `SpawnScriptLater`. The loop survives in the level and keeps running.
+- **Inline structs must stay 4-byte aligned.** Scripts with `0x4A` inline structs pad them to 4 bytes from the start
+  of the body, so code added in front must be a multiple of 4 bytes (pad with `0x01` new lines). Unaligned prefixes
+  stalled the level load; that was the cause of every earlier stall.
+- **Client to game:** the loop runs `UnloadQB` and `LoadQB 'mod/Qb/claude_ap.qb.wpc' HEAP = ScriptHeap` every 2
+  seconds and reads globals from it. A file holding the integer global `claude_ap_ping` (item type `0x00010400`, value
+  in the data field) changed from 5 to 77 while playing, and the loop picked it up within one cycle.
+- **Game to client:** `RT_SetINIValue` writes `rethawed.ini` at once. The game keeps the INI in memory and rewrites
+  it whole, so the client must only read it, never write it.
+- `tools/research/` has the assembler, the data file writer and the patch script used for this test.
+
+### Items and checks the scripts can reach (2026-11-24)
+
+- **Abilities:** `RT_SetAbilityAllowed <ability> 0|1` (a ReTHAWed function). The DLL only recognises five: `Natas`,
+  `Wallrun`, `Stalls`, `Parkour` and `Spines`. Each changes how you skate, so they suit progression items.
+- **Goals as checks:** `GoalManager_GetGoalList` returns `<goalList>`, an array of structs with `GoalId`.
+  `GoalManager_HasWonGoal name = <id>` says whether it's won. A goal's menu text is
+  `(0x1B0B563A . <id>).view_goals_text`, when the table has the goal.
+- **Hollywood in career mode** (`Autolaunch=freeskate`, `AutolaunchGame=career`): 33 goals, 18 with menu names.
+  Examples: Do a Sponsor Challenge, Learn to Caveman, Learn to Manual, Learn to Revert, Kickflip Whofleck, Get the
+  Radio Tower, Get your stuff back, Get into Beverly Hills, Help Mr. D. get into Downtown, Change your look, Get the
+  giant record needle, Get some stars, Get Andrew Reynolds in your video, Buy the Dino Head, Get Rodney Mullen in your
+  video, Show Rodney Mullen your new trick. The unnamed ones are probably sub-steps.
+- `tools/research/goal_list_test.py` rebuilds the archive with that loop.
+
+### Zones
+
+- Each zone is its own archive under `data/mod/Zones`, and the crossings between zones are small zones of their own
+  (`Z_HOBH` Hollywood to Beverly Hills, `Z_HODT` Hollywood to Downtown).
+- A zone's level scripts are `worlds\worldzones\<zone>\<zone>_scripts.qb`, an unnamed entry in `<zone>.pak.wpc`
+  (entries are 32 bytes, plus a 160-byte path when flag `0x20` is set; data at entry position + offset). Hollywood's
+  has 255 scripts, mostly node flag changes. No readable gate logic was found, so the game's own zone gates seem to
+  be driven by the engine from goal and atom state.
+- **Proposal:** gate zones from our loop instead. It knows which zones are loaded (`ZoneLoaded`), so entering a
+  crossing or zone you haven't received sends you back to where you came from. This needs no change to the game's
+  gates and works the same for every zone.
+
+### Next steps
+
+1. Decide the item set and goal with the user: five abilities, zone access items, and possibly goal categories.
+2. Test sending the skater back from a crossing zone. Candidates: `Skater : Obj_MoveToNode`, `ResetSkaters`, and
+   ReTHAWed's `respawn` console command. Seeing it work needs someone riding into a crossing.
+3. List every zone's goals with `goal_list_test.py` and choose which are checks.
 
 ## Questions to answer
 
@@ -111,9 +148,3 @@ the player badly underprepared but able to try it.
 3. Can individual abilities be disabled and restored, and which ones change play the most?
 4. Which goals can be done out of story order?
 5. Which goal or event marks the normal ending?
-
-## Next steps
-
-1. Read the script bytecode for atoms, zone links and goals.
-2. Test a harmless custom script on an isolated copy of the game.
-3. Draft the zone, ability and check lists for review.

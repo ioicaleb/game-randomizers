@@ -64,7 +64,8 @@ DUELING = ["Progressive Swords", "Progressive Pistol", "Progressive Armor", "Pro
 GUNNERY = ["Gunner", "Fine-Grain Powder", "Bronze Cannon", "Chain Shot", "Grape Shot", "Carpenter", "Iron Scantlings"]
 SAILING = ["Copper Plating", "Cotton Sails", "Navigator", "Sailmaker", "Progressive Spyglass", "Progressive Rutter",
            "Progressive Weather Glass"]
-PROGRESSION = set(DUELING) | set(GUNNERY) | set(SAILING)
+ROMANCE = ["Progressive Dancing Shoes"]
+PROGRESSION = set(DUELING) | set(GUNNERY) | set(SAILING) | set(ROMANCE)
 
 FILLER_NAME = "Chest of Gold"
 

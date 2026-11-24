@@ -11,8 +11,8 @@ from worlds.AutoWorld import WebWorld, World
 
 from .Items import (DUELING, FILLER_NAME, GAME, GUNNERY, ITEM_TABLE, SAILING, PiratesItem, item_name_groups,
                     item_name_to_id)
-from .Locations import (FAMOUS_PIRATES, LOCATION_TABLE, LOST_CITIES, NATIONS, RANKS, RELATIVES, PiratesLocation,
-                        location_name_groups, location_name_to_id)
+from .Locations import (FAMOUS_PIRATES, LOCATION_TABLE, LOST_CITIES, NATIONS, RANKS, RELATIVES, ROMANCE_HEARTS,
+                        PiratesLocation, location_name_groups, location_name_to_id)
 from .Options import PiratesOptions
 
 REGION = "Caribbean"
@@ -103,6 +103,9 @@ class PiratesWorld(World):
             self.get_location(f"Relative Rescued {k + 1}").access_rule = self._search_rule(k)
         for k in range(LOST_CITIES):
             self.get_location(f"Lost City Found {k + 1}").access_rule = self._search_rule(k)
+        player = self.player
+        self.get_location(f"Romance: {ROMANCE_HEARTS} Hearts").access_rule = (
+            lambda state: state.has("Progressive Dancing Shoes", player))
 
         goal = self.options.goal.value
         if goal == self.options.goal.option_reunite_family:

@@ -28,6 +28,13 @@ class TestDefaultOptions(PiratesTestBase):
         self.assertBeatable(True)
 
 
+    def test_third_heart_needs_dancing_shoes(self) -> None:
+        self.assertTrue(self.can_reach_location("Romance: 2 Hearts"))
+        self.assertFalse(self.can_reach_location("Romance: 3 Hearts"))
+        self.collect_by_name("Progressive Dancing Shoes")
+        self.assertTrue(self.can_reach_location("Romance: 3 Hearts"))
+
+
 class TestFamousPiratesGoal(PiratesTestBase):
     options = {"goal": "famous_pirates", "famous_pirates_required": 3}
 

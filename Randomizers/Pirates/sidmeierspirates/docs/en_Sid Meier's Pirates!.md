@@ -21,6 +21,7 @@ governor's gift, a shipwright's upgrade), it is taken back and any gold you paid
 - Every promotion with each of the four nations, from Captain to Duke.
 - Defeating each of the nine famous pirates, and finding each one's treasure.
 - Rescuing each lost relative and finding each lost city.
+- Reaching one, two and three hearts of romance with any governor's daughter.
 
 The whole Caribbean is open from the start. Logic expects some combat and sailing gear before the higher ranks and the
 strongest pirates, but you can always try them early.
