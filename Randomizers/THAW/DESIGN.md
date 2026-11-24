@@ -1,0 +1,76 @@
+# Tony Hawk's American Wasteland (ReTHAWed) randomizer
+
+Status: research. Nothing is built. ReTHAWed 5.0.1.0 runs in an isolated test copy.
+
+This is an original build. Do not read, copy or adapt any other THAW Archipelago client or its data.
+
+## Design test
+
+When a player lacks the item for one thing, there must be something else worth doing while they look for it. Logic
+should keep several activities open at every stage. A few lucky finds should be able to open the ending early, leaving
+the player badly underprepared but able to try it.
+
+## What the game files show
+
+- ReTHAWed's scripts are in `data/mod/qb.pak.wpc` (table) and `qb.pab.wpc` (contents), with 501 script files.
+- Each table entry is `0xC0` bytes: type, data offset relative to the entry, size, then checksums, with the path at
+  `0x20`. Data starts at `entry position + offset - size of the .pak file`.
+- Script bodies are compressed individually. Each starts with magic `0xBABEFACE`, then `u32` uncompressed size and
+  `u32` compressed size. Bodies use LZSS with a 4096-byte window starting at 4078. All 8,059 bodies decode to their
+  stated size.
+- Career progress appears to run on "atoms". `career_scripts` and a debug menu can unlock one by hand, which may give
+  the mod a built-in way to control progression.
+- Level text describes Pro, Guest and Secret goal lists, zone graffiti styles, a Learn BMX step and some cash-gated
+  access. ReTHAWed also adds Classic Mode tours, which could become an optional check group.
+- ReTHAWed ships `modding_api`, `modding_api_utils` and `modding_callbacks` scripts, plus a `UserMods` folder.
+- `zone_links` names the transitions between zones:
+
+| Zone code | Links to |
+|---|---|
+| `HO` | `BH`, `DT` |
+| `BH` | `HO`, `SM`, `SR` |
+| `DT` | `HO`, `EL`, `SV` |
+| `EL` | `DT`, `LV` |
+| `SM` | `BH`, `OI` |
+
+  The zones branch instead of running in one line, which suits the design test. Full zone names are not confirmed.
+- The goal scripts have separate types, including gaps, races, combos, collection, graffiti, skate letters, secret
+  tapes, bike goals and cash goals. These are candidates for checks that stay open while a story goal is blocked.
+
+## Live test results (2026-11-23)
+
+- `THAWPM.exe` reaches the main menu under Wine on a hidden display, in an isolated copy with its own prefix and saves.
+- That launch is **base THAW with PARTYMOD, not ReTHAWed**. A file trace shows it loading `data/pak/qb_e`, and it never
+  opens `data/mod/qb`. No ReTHAWed launcher or DLL was found by filename on this machine.
+- The install has no `binkw32.dll`. The test copy borrows one from another installed game. Never ship that file.
+- Editing a string in the test copy's `qb_e.pab.wpc` changed the main menu label, so edited script data does load.
+- Pressing keys during the intro crashed the game once. Waiting for the menu did not.
+- The Linux ReTHAWed updater needs glibc 2.43 and OpenSSL 3.2 or newer, so it exits at startup on Linux Mint 22.3. It
+  works when started through a private copy of newer libraries, without changing the system.
+- The updater installed ReTHAWed 5.0.1.0 and its own `binkw32.dll`. `reTHAWed.exe` reaches its first-run language screen
+  under Wine.
+- The same update was applied to the real install. It reaches the same screen, and the existing save was unchanged.
+
+## Custom code: what is known (2026-11-24)
+
+- `rthw.dll` scans `data/mod/UserMods/<type>` folders for maps, skaters, music packs, CAS items and graphics. The only
+  script files it loads by pattern are music packs (`%s\*.qb.wpc`), which `startup.qb` loads from
+  `mod/Qb/MusicPacks/%d.qb.wpc`.
+- `modding_callbacks` registers named callback types and runs scripts registered for them ("Executing
+  ScriptCallback"). A loaded script file that registers a callback is the likely entry point for our code.
+- Script bodies use checksums for names, so a test needs our own QB compiler. Writing one is the next step for
+  question 1.
+
+## Questions to answer
+
+1. Can a `UserMods` script load custom code, or is another hook needed?
+2. Can a zone transition be blocked and reopened safely while the game is running?
+3. Can individual abilities be disabled and restored, and which ones change play the most?
+4. Which goals can be done out of story order?
+5. Which goal or event marks the normal ending?
+
+## Next steps
+
+1. Read the script bytecode for atoms, zone links and goals.
+2. Test a harmless custom script on an isolated copy of the game.
+3. Draft the zone, ability and check lists for review.

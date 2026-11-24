@@ -12,3 +12,4 @@ snapshot.json
 local.props
 Randomizers/StickOfTruth/poptracker/pack/
 *_poptracker.zip
+Randomizers/*/dist/

@@ -3,6 +3,7 @@
 
     python3 build.py              # sync archipelago.js's item/location tables from gamedevtycoon/
     python3 build.py --install    # ...and copy the mod into the game's mods folder
+    python3 build.py --release    # ...and zip a release: apworld, mod folder, README and LICENSE in dist/
 
 The .apworld itself is built by ../../build_apworlds.py (which also runs the sync).
 The game is found through Steam's library list; set GDT_GAME_DIR to override.
@@ -65,10 +66,34 @@ def install_mod():
     print(f"installed the mod to {mods}")
 
 
+def release():
+    import subprocess
+    import zipfile
+
+    repo = os.path.dirname(os.path.dirname(HERE))
+    subprocess.run([sys.executable, os.path.join(repo, "build_apworlds.py"), "gamedevtycoon"], check=True)
+    version = json.load(open(os.path.join(WORLD, "archipelago.json")))["world_version"]
+    mod_version = json.load(open(os.path.join(MOD, "package.json")))["version"]
+    if version != mod_version:
+        sys.exit(f"version mismatch: world {version}, mod {mod_version}")
+    dist = os.path.join(HERE, "dist")
+    os.makedirs(dist, exist_ok=True)
+    out = os.path.join(dist, f"GameDevTycoon-Archipelago-{version}.zip")
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        z.write(os.path.join(HERE, "gamedevtycoon.apworld"), "gamedevtycoon.apworld")
+        for f in ("archipelago.js", "package.json"):
+            z.write(os.path.join(MOD, f), f"GDT_Archipelago/{f}")
+        z.write(os.path.join(HERE, "README.md"), "README.md")
+        z.write(os.path.join(repo, "LICENSE"), "LICENSE")
+    print(f"release: {out}")
+
+
 def main():
     sync_tables()
     if "--install" in sys.argv:
         install_mod()
+    if "--release" in sys.argv:
+        release()
 
 
 if __name__ == "__main__":

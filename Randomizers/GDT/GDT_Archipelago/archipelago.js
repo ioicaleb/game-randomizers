@@ -469,8 +469,21 @@
                     comp.researchPoints = (comp.researchPoints || 0) + 25;
                     if (typeof VisualsManager !== "undefined" && VisualsManager.updatePoints) VisualsManager.updatePoints();
                 } else if (n.indexOf("Hype Campaign") !== -1) {
-                    if (comp.currentGame) comp.currentGame.hypePoints = (comp.currentGame.hypePoints || 0) + 50;
-                    else comp.flags.nextGameHypeBonus = (comp.flags.nextGameHypeBonus || 0) + 50;
+                    if (comp.currentGame) {
+                        comp.currentGame.hypePoints = (comp.currentGame.hypePoints || 0) + 50;
+                        // The counter shows hype x development progress, so the bonus appears gradually and is
+                        // complete at release. Refresh it now and say so, or it looks like nothing happened.
+                        try {
+                            if (typeof GameManager !== "undefined" && GameManager.updateCurrentHypePoints) {
+                                GameManager.updateCurrentHypePoints();
+                            }
+                        } catch (e) {}
+                        toast("Hype Campaign", "+50 Hype for " + comp.currentGame.title + ". The hype counter fills in as "
+                            + "development goes on, and the full bonus counts at release.");
+                    } else {
+                        comp.flags.nextGameHypeBonus = (comp.flags.nextGameHypeBonus || 0) + 50;
+                        toast("Hype Campaign", "+50 Hype for your next game.");
+                    }
                 } else {
                     var field = n.indexOf("Design Training") !== -1 ? "designFactor" : n.indexOf("Tech Workshop") !== -1 ? "technologyFactor"
                         : n.indexOf("Speed Bootcamp") !== -1 ? "speedFactor" : n.indexOf("Research Seminar") !== -1 ? "researchFactor" : null;
@@ -723,14 +736,19 @@
 
     // ---- Consoles: early access, cancellations, fan builds and lawsuits ------------------------------
     // Per-save state in company.flags.apConsoles[console id] =
-    //   { state: "early" | "fan" | "sued", start, share, gameId, gameRelease, retireNews, fanNews }
+    //   { state: "early" | "fan" | "sued", start, share, gameId, gameRelease, retireNews, fanNews,
+    //     held, extended, gone, holdNews, trapNews, endNews }
     //  * Receiving "Platform: X" includes X's dev licence (free).
     //  * Received before X launches -> "early": usable right away under its real name.
-    //  * "Retire Platform: X" before X launches -> "cancelled before launch" news; after -> "discontinued".
-    //  * Holding "Platform: X" without its check done while X is cancelled or already retired -> "fan": a fan build
+    //  * Held: while you have "Platform: X" and haven't released a game on it, X can't retire, either on its real
+    //    date or from "Retire Platform: X". Once the game is out, any retirement that was waiting happens.
+    //    Past its real date a held console is "extended" and keeps a market share of its own.
+    //  * "Retire Platform: X" (once X's check is done) before X launches -> "cancelled before launch" news;
+    //    after -> "discontinued".
+    //  * X left the market before you had its item ("gone"), and the item arrives later -> "fan": a fan build
     //    under a legally distinct name. Releasing a game on it sends the check; after one week of sales the
     //    publisher sues: the build is gone for good and the game is pulled from the market.
-    //  * Early consoles and fan builds have no real sales history, so each gets a random market share (15-50%).
+    //  * Early, extended and fan consoles have no real sales history, so each gets a random market share (15-50%).
     var SHARE_MIN = 0.15, SHARE_MAX = 0.50;
 
     function consoleState(p, create) {
@@ -741,7 +759,8 @@
         return comp.flags.apConsoles[p.id] || null;
     }
 
-    function overridden(p) { var st = consoleState(p); return Boolean(st && (st.state === "early" || st.state === "fan")); }
+    function ownShare(st) { return Boolean(st && (st.state === "early" || st.state === "fan" || st.extended)); }
+    function overridden(p) { return ownShare(consoleState(p)); }
 
     function news(header, text, platform) {
         var comp = company();
@@ -770,12 +789,13 @@
         };
         Platforms.getRetireDate = function (p) {
             var st = consoleState(p), comp = company();
-            return (st && st.state === "fan" && comp) ? Math.floor(comp.currentWeek) + 1000 : origRet.apply(this, arguments);
+            var hold = st && (st.state === "fan" || st.held);   // fan builds and held consoles don't retire
+            return (hold && comp) ? Math.floor(comp.currentWeek) + 1000 : origRet.apply(this, arguments);
         };
         // market size so that the console holds its share of the market: size = share / (1 - share) * everyone else
         Platforms.getMarketSizeForWeek = function (p, week, comp, flag) {
             var st = consoleState(p);
-            if (!st || !(st.state === "early" || st.state === "fan") || !comp) return origSize.apply(this, arguments);
+            if (!ownShare(st) || !comp) return origSize.apply(this, arguments);
             var others = 0;
             Platforms.getPlatformsOnMarket(comp).forEach(function (q) {
                 if (q && q !== p && !overridden(q)) others += origSize.call(Platforms, q, week, comp, flag) || 0;
@@ -799,6 +819,7 @@
                     if (!p || !inSet(AP.apPlatforms, p)) return false;
                     if (text.indexOf(" " + (AP.origNames[p.id] || p.name) + " by ") === -1) return false;
                     var st = consoleState(p);           // early / fan / sued consoles had their own news already
+                    if (st && st.held) return Boolean(st.state);
                     return !inSet(AP.unlockedPlats, p) || inSet(AP.retiredPlats, p) || Boolean(st && st.state);
                 });
             });
@@ -815,6 +836,21 @@
     function dropConsole(comp, p) {
         if (comp.licencedPlatforms) comp.licencedPlatforms.remove(p);
         if (comp.availablePlatforms) comp.availablePlatforms.remove(p);
+    }
+
+    // Take a game off the market for good. On load the game rebuilds a sales card for every game whose
+    // currentSalesCash is below totalSalesCash, whatever soldOut says, so the totals must match as they do when
+    // sales end normally. Also repairs games pulled by older versions, whose cards came back after loading.
+    function pullGame(game) {
+        if (!game) return;
+        var hadCard = !game.soldOut || (game.currentSalesCash || 0) < (game.totalSalesCash || 0);
+        game.soldOut = true;
+        game.currentSalesRank = -1;
+        game.nextSalesCash = undefined;
+        if ((game.currentSalesCash || 0) < (game.totalSalesCash || 0)) game.totalSalesCash = game.currentSalesCash || 0;
+        if (hadCard) {
+            try { if (typeof UI !== "undefined" && UI.removeSalesCard) UI.removeSalesCard(game.id, true); } catch (e) {}
+        }
     }
 
     function updateConsoles() {
@@ -834,16 +870,44 @@
             var fanName = FAN_NAMES[realName.toLowerCase()] || (realName + " Homebrew");
             if (!st.share) st.share = SHARE_MIN + Math.random() * (SHARE_MAX - SHARE_MIN);
 
-            if (st.state === "sued") { if (p.name !== realName) p.name = realName; dropConsole(comp, p); return; }
-
-            if (retired && !st.retireNews) {
-                st.retireNews = true;
-                if (now < pub) news("Platform News", "{0} has officially cancelled the {1} before launch. Dev kits are being recalled and the project has been shelved.".format(p.company, realName), p);
-                else news("Platform News", "{0} has abruptly discontinued the {1}. No new games will be published for it.".format(p.company, realName), p);
+            if (st.state === "sued") {
+                if (p.name !== realName) p.name = realName;
+                dropConsole(comp, p);
+                if (st.gameId) pullGame((comp.gameLog || []).first(function (x) { return x && x.id === st.gameId; }));
+                return;
             }
 
-            // cancelled or retired while you still need its check -> fan build
-            if (st.state !== "fan" && have && !done && (retired || now >= ret)) {
+            // left the market before you had its item: a later item brings it back as a fan build
+            if (!have && !done && now >= ret) st.gone = true;
+
+            // held: no retirement, natural or trap, until you've released a game on it
+            var wasHeld = Boolean(st.held);
+            st.held = Boolean(have && !done && !st.gone && st.state !== "fan");
+            st.extended = Boolean(st.held && now >= ret);
+            if (st.held && now >= ret - 8 && !st.holdNews) {
+                st.holdNews = true;
+                news("Platform News", "{0} is taking the {1} off the market, but your studio managed to save enough of the dev kit for a single game.".format(p.company, realName), p);
+            }
+            if (st.held && retired && !st.trapNews && now < ret) {
+                st.trapNews = true;
+                news("Platform News", "{0} has pulled the plug on the {1}, but your studio managed to save enough of the dev kit for a single game.".format(p.company, realName), p);
+            }
+            if (wasHeld && !st.held && done && (retired || now >= ret) && !st.endNews) {
+                st.endNews = true;
+                st.retireNews = true;
+                news("Platform News", "Your game for the {1} is out, and the last of the saved dev kit with it. The {1} is gone for good.".format(p.company, realName), p);
+            }
+
+            // a trap for a console that has already left the market does nothing, and says nothing
+            if (retired && !st.held && now >= ret) st.retireNews = true;
+
+            if (retired && done && !st.retireNews) {
+                st.retireNews = true;
+                // the trap only lands once you've released a game on it, so the console is always out by now
+                news("Platform News", "Despite its release, {0} has unexpectedly pulled the {1} from the market. No new games will be published for it.".format(p.company, realName), p);
+            }
+
+            if (st.state !== "fan" && have && !done && st.gone) {
                 st.state = "fan"; st.start = now;
                 if (!st.fanNews) {
                     st.fanNews = true;
@@ -866,17 +930,13 @@
                     st.state = "sued";
                     p.name = realName;
                     dropConsole(comp, p);
-                    if (game && !game.soldOut) {
-                        game.soldOut = true;
-                        game.currentSalesRank = -1;
-                        try { if (typeof UI !== "undefined" && UI.removeSalesCard) UI.removeSalesCard(game.id, true); } catch (e) {}
-                    }
+                    pullGame(game);
                     news("Lawsuit!", "{0} has sued the '{1}' fan build into oblivion. The build is gone for good, and '{2}' was pulled from the market after only one week of sales.".format(p.company, fanName, game ? game.title : "your game"), p);
                 }
                 return;
             }
 
-            if (retired || !have) { if (st.state === "early") delete st.state; dropConsole(comp, p); return; }
+            if ((retired && !st.held) || !have) { if (st.state === "early") delete st.state; dropConsole(comp, p); return; }
 
             // you have it: the item includes the dev licence
             if (now < pub) {
@@ -887,7 +947,8 @@
             } else if (st.state === "early" && now >= pub) {
                 delete st.state;                  // the console is out for real now: normal market from here on
             }
-            if (now < ret) giveLicence(comp, p);
+            if (now < ret || st.held) giveLicence(comp, p);
+            else dropConsole(comp, p);         // past its date: the game only retires a console on the exact week
         });
     }
 
@@ -973,6 +1034,7 @@
                     var st = consoleState(p);
                     if (st && st.state === "sued") return false;       // sued into oblivion
                     if (st && st.state === "fan") return true;         // the fan build
+                    if (st && st.held) return true;                     // waiting on your game: can't retire
                     if (inSet(AP.retiredPlats, p)) return false;
                     return inSet(AP.unlockedPlats, p);
                 });
