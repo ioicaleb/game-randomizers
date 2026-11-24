@@ -26,7 +26,7 @@ using UnityEngine;
 
 namespace GraveyardKeeperArchipelago
 {
-    [BepInPlugin("com.ioicaleb.graveyardkeeper.ap", "Graveyard Keeper Archipelago", "2.0.0")]
+    [BepInPlugin("com.ioicaleb.graveyardkeeper.ap", "Graveyard Keeper Archipelago", "0.9.0")]
     public class Plugin : BaseUnityPlugin
     {
         const long TechBase = 10000, DungeonBase = 11000, BranchItemBase = 20000;

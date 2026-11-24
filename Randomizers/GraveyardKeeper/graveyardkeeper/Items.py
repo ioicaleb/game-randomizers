@@ -1,4 +1,3 @@
-from typing import Dict
 
 from BaseClasses import Item
 
@@ -21,7 +20,7 @@ BRANCHES = {
 # Open from the start: the early game (tools, workbench, building) needs them.
 START_BRANCHES = [5, 6]
 
-ITEM_TABLE: Dict[str, int] = {f"Tech Branch: {name}": 20000 + num for num, name in BRANCHES.items()}
+ITEM_TABLE: dict[str, int] = {f"Tech Branch: {name}": 20000 + num for num, name in BRANCHES.items()}
 ITEM_TABLE.update(
     {
         "Red Tech Points (+10)": 20021,

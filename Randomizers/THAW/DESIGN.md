@@ -91,6 +91,19 @@ the player badly underprepared but able to try it.
 - ReTHAWed's other mod types can't run code: music packs only supply arrays, and level mods load with their level.
   So custom code will come from patching ReTHAWed's own script archive before launch.
 
+### Finding a script that keeps running (open)
+
+- `[Debug] Autolaunch=freeskate`, `AutolaunchLevel=Z_HO` and `AutolaunchGame=singlesession` in `rethawed.ini` start
+  the game straight into free skate, which makes in-level tests possible without driving the menus. In that mode
+  startup turns script `Printf` off, so tests should write to the INI instead of the log.
+- Hooking the time-of-day setup script (`0xD99EE043` in `tod_manager.qb`) stalls the level load at "Setting up TOD
+  systems" at high CPU. The unmodified game gets past it. Tried: a stub that calls a copy of the original, a
+  single-pass script with no loop, and appending a full replacement under the same name. All three stall.
+- Not yet tested: whether merely appending an item to `tod_manager.qb` breaks it (that file has many filled-in
+  structs), or whether a different hook works. Moving existing items needs their inner pointers fixed, so edits
+  should leave existing bytes in place.
+- `tools/research/qbasm.py` is the small assembler used for these tests.
+
 ## Questions to answer
 
 1. Answered: patch the script archive (see above).

@@ -8,9 +8,11 @@
 
 ## Setup
 
-1. Install [BepInEx 5](https://github.com/BepInEx/BepInEx/releases) into the game folder.
+1. Install [BepInEx 5](https://github.com/BepInEx/BepInEx/releases) into the game folder (`win_x64` on Windows,
+   `linux_x64` on Linux). On Linux, set the game's Steam launch options to `./run_bepinex.sh %command%`.
 2. Copy `GraveyardKeeperArchipelago.dll` into `BepInEx/plugins`.
-3. Start the game and enter the server address, slot name and password in the overlay (F1 shows or hides it).
+3. Start the game and enter the server address, slot name and password in the overlay (F1 shows or hides it), then
+   start a new game.
 
 ## Connecting
 

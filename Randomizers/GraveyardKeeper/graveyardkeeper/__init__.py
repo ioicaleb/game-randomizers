@@ -9,9 +9,9 @@ can't be planned for, so their checks only hold filler. Every other hidden tech 
 normal play.
 """
 
-from typing import Any, Dict, List, Set
+from typing import Any
 
-from BaseClasses import ItemClassification, LocationProgressType, Region, Tutorial
+from BaseClasses import CollectionState, ItemClassification, LocationProgressType, Region, Tutorial
 from worlds.AutoWorld import WebWorld, World
 
 from .Items import BRANCHES, FILLER_ITEMS, ITEM_TABLE, POINT_ITEMS, START_BRANCHES, GraveyardKeeperItem
@@ -32,7 +32,7 @@ COOKING = 7
 DUNGEON_BRANCHES = {1, 5}
 
 
-def branches_needed(tech_id: str, seen: Set[str] = None) -> Set[int]:
+def branches_needed(tech_id: str, seen: set[str] | None = None) -> set[int]:
     """The branches of a tech and of everything you must buy before it."""
     seen = seen if seen is not None else set()
     if tech_id in seen or tech_id not in TECH_BY_ID:
@@ -57,10 +57,10 @@ class GraveyardKeeperWorld(World):
     web = GraveyardKeeperWeb()
     options_dataclass = GraveyardKeeperOptions
     options: GraveyardKeeperOptions
-    item_name_to_id: Dict[str, int] = ITEM_TABLE
-    location_name_to_id: Dict[str, int] = LOCATION_TABLE
+    item_name_to_id: dict[str, int] = ITEM_TABLE
+    location_name_to_id: dict[str, int] = LOCATION_TABLE
 
-    def has_branches(self, state, branches: Set[int]) -> bool:
+    def has_branches(self, state: CollectionState, branches: set[int]) -> bool:
         return all(b in START_BRANCHES or state.has(f"Tech Branch: {BRANCHES[b]}", self.player) for b in branches)
 
     def tech_in_seed(self, t: dict) -> bool:
@@ -87,7 +87,7 @@ class GraveyardKeeperWorld(World):
         menu.connect(world)
         world.connect(dungeon, rule=lambda s: self.has_branches(s, DUNGEON_BRANCHES))
 
-        self.goal_techs: List[str] = []
+        self.goal_techs: list[str] = []
         for t in TECHS:
             if not self.tech_in_seed(t):
                 continue
@@ -107,7 +107,7 @@ class GraveyardKeeperWorld(World):
             dungeon.locations.append(GraveyardKeeperLocation(self.player, name, DUNGEON_BASE + n, dungeon))
 
     def create_items(self) -> None:
-        pool: List[GraveyardKeeperItem] = [
+        pool: list[GraveyardKeeperItem] = [
             self.create_item(f"Tech Branch: {name}") for num, name in BRANCHES.items() if num not in START_BRANCHES
         ]
         total = len(self.multiworld.get_locations(self.player))
@@ -135,7 +135,7 @@ class GraveyardKeeperWorld(World):
             sum(1 for b in needs if self.has_branches(s, b)) >= need
         )
 
-    def fill_slot_data(self) -> Dict[str, Any]:
+    def fill_slot_data(self) -> dict[str, Any]:
         return {
             "goal": self.options.goal.value,
             "tech_count_goal": getattr(self, "tech_goal", self.options.tech_count_goal.value),

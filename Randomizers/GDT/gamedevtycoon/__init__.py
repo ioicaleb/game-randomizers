@@ -1,5 +1,5 @@
 from collections.abc import Callable
-from typing import Any, Dict, List
+from typing import Any
 
 from BaseClasses import CollectionState, ItemClassification, LocationProgressType, Region, Tutorial
 from Options import OptionError
@@ -248,12 +248,12 @@ class GDTWorld(World):
     web = GDTWeb()
     options_dataclass = GDTOptions
     options: GDTOptions
-    item_name_to_id: Dict[str, int] = ITEM_TABLE
-    location_name_to_id: Dict[str, int] = LOCATION_TABLE
+    item_name_to_id: dict[str, int] = ITEM_TABLE
+    location_name_to_id: dict[str, int] = LOCATION_TABLE
 
     def generate_early(self) -> None:
         # modded content: {kind: [names]} from the in-game export, checked against the slot limits
-        self.modded: Dict[str, List[str]] = {}
+        self.modded: dict[str, list[str]] = {}
         for kind, names in dict(self.options.modded_content.value).items():
             if names is None:
                 continue
@@ -357,7 +357,7 @@ class GDTWorld(World):
         goal_region.locations.append(retire)
 
     def create_items(self) -> None:
-        pool: List[GDTItem] = []
+        pool: list[GDTItem] = []
         for name, count in PROGRESSIVE.items():
             pool += [self.create_item(name) for _ in range(count)]
         excluded = {f"Genre: {g}" for g in self.starting_genres} | {f"Topic: {t}" for t in self.starting_topics}
@@ -393,7 +393,7 @@ class GDTWorld(World):
     def set_rules(self) -> None:
         self.multiworld.completion_condition[self.player] = lambda s: s.has("Victory", self.player)
 
-    def fill_slot_data(self) -> Dict[str, Any]:
+    def fill_slot_data(self) -> dict[str, Any]:
         return {
             "retirement_year": int(self.options.retirement_year.value),
             "success_level": int(self.options.success_level.value),

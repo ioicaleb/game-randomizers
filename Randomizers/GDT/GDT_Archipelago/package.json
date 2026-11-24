@@ -1,7 +1,7 @@
 {
   "id": "GDT_Archipelago",
   "name": "Archipelago Multiworld",
-  "version": "0.9.2",
+  "version": "1.0.0",
   "author": "ioicaleb",
   "description": "Archipelago Multiworld client for Game Dev Tycoon.",
   "main": "./archipelago.js",
