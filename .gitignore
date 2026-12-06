@@ -1,1 +1,15 @@
 /Unpacked Games/*
+Randomizers/*/bin/
+Randomizers/*/obj/
+Randomizers/*/net10.0/
+/Randomizers/*/Plugin/bin/
+/Randomizers/*/Plugin/obj/
+*.apworld
+__pycache__/
+local_paths.json
+memscan_state.*
+snapshot.json
+local.props
+Randomizers/StickOfTruth/poptracker/pack/
+*_poptracker.zip
+Randomizers/*/dist/

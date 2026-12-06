@@ -1,0 +1,2218 @@
+[
+{
+"id": "Iron",
+"branch": 5,
+"price": {
+"r": 10
+},
+"parents": [],
+"hidden": true,
+"dlc": 0
+},
+{
+"id": "Primitive forging",
+"branch": 5,
+"price": {
+"r": 10
+},
+"parents": [
+"Iron"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Glass",
+"branch": 5,
+"price": {
+"r": 10,
+"g": 10
+},
+"parents": [
+"Iron"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Advanced forging",
+"branch": 5,
+"price": {
+"r": 40,
+"g": 5
+},
+"parents": [
+"Primitive forging"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Instruments",
+"branch": 5,
+"price": {
+"r": 20
+},
+"parents": [
+"Primitive forging"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Weapons",
+"branch": 5,
+"price": {
+"r": 55,
+"g": 25
+},
+"parents": [
+"Advanced forging"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Inborn blacksmith",
+"branch": 5,
+"price": {
+"r": 20,
+"b": 30
+},
+"parents": [
+"Advanced forging"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Advanced smelting",
+"branch": 5,
+"price": {
+"r": 50,
+"g": 20,
+"b": 10
+},
+"parents": [
+"Primitive forging"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Glass-blower",
+"branch": 5,
+"price": {
+"r": 30,
+"g": 10,
+"b": 10
+},
+"parents": [
+"Glass"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Martial skills",
+"branch": 5,
+"price": {
+"r": 10,
+"b": 75
+},
+"parents": [
+"Weapons"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Steel",
+"branch": 5,
+"price": {
+"r": 100,
+"g": 50,
+"b": 10
+},
+"parents": [
+"Advanced forging",
+"Advanced smelting"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Rules of burning",
+"branch": 5,
+"price": {
+"r": 10,
+"g": 50,
+"b": 30
+},
+"parents": [
+"Advanced smelting"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Engineer",
+"branch": 5,
+"price": {
+"r": 50,
+"b": 100
+},
+"parents": [
+"Steel"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Steel instruments",
+"branch": 5,
+"price": {
+"r": 100
+},
+"parents": [
+"Steel"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Jeweler",
+"branch": 5,
+"price": {
+"r": 100,
+"g": 50,
+"b": 20
+},
+"parents": [
+"Iron castings"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Glass-blower 2",
+"branch": 5,
+"price": {
+"r": 50,
+"g": 10,
+"b": 30
+},
+"parents": [
+"Glass-blower"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Iron castings",
+"branch": 5,
+"price": {
+"r": 200,
+"g": 50,
+"b": 20
+},
+"parents": [
+"Advanced smelting"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Steel Weapons",
+"branch": 5,
+"price": {
+"r": 100,
+"g": 20,
+"b": 10
+},
+"parents": [
+"Steel"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Skilled casting",
+"branch": 5,
+"price": {
+"r": 300,
+"g": 50,
+"b": 50
+},
+"parents": [
+"Steel Weapons"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Sword master",
+"branch": 5,
+"price": {
+"r": 50,
+"b": 100
+},
+"parents": [
+"Steel Weapons"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Industriousness",
+"branch": 5,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 3
+},
+{
+"id": "Precious little things",
+"branch": 5,
+"price": {
+"r": 150,
+"b": 50
+},
+"parents": [
+"Jeweler"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Persistence",
+"branch": 5,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 3
+},
+{
+"id": "The idea of the tree",
+"branch": 6,
+"price": {
+"g": 5
+},
+"parents": [],
+"hidden": true,
+"dlc": 0
+},
+{
+"id": "The idea of the stone",
+"branch": 6,
+"price": {
+"g": 5
+},
+"parents": [],
+"hidden": true,
+"dlc": 0
+},
+{
+"id": "The idea of the earth",
+"branch": 6,
+"price": {
+"g": 5
+},
+"parents": [],
+"hidden": true,
+"dlc": 0
+},
+{
+"id": "Clay",
+"branch": 6,
+"price": {
+"r": 5,
+"g": 5
+},
+"parents": [
+"The idea of the earth"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Ceramic firing",
+"branch": 6,
+"price": {
+"r": 20,
+"g": 10,
+"b": 5
+},
+"parents": [
+"Clay"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Stone processing",
+"branch": 6,
+"price": {
+"r": 15,
+"g": 5
+},
+"parents": [
+"The idea of the stone"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Mining",
+"branch": 6,
+"price": {
+"r": 10,
+"g": 10
+},
+"parents": [
+"The idea of the stone"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Saw",
+"branch": 6,
+"price": {
+"r": 5,
+"g": 2
+},
+"parents": [
+"The idea of the tree"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Wood processing",
+"branch": 6,
+"price": {
+"r": 20,
+"g": 10
+},
+"parents": [
+"Saw"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Firewood",
+"branch": 6,
+"price": {
+"r": 10,
+"g": 5
+},
+"parents": [
+"Saw"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Woodcutter",
+"branch": 6,
+"price": {
+"r": 50,
+"b": 20
+},
+"parents": [
+"Firewood"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Precious metals",
+"branch": 6,
+"price": {
+"r": 10,
+"g": 50,
+"b": 10
+},
+"parents": [
+"Mining"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Circular saw",
+"branch": 6,
+"price": {
+"r": 200,
+"g": 20,
+"b": 10
+},
+"parents": [
+"Wood processing"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Stone carving",
+"branch": 6,
+"price": {
+"r": 150,
+"g": 70,
+"b": 50
+},
+"parents": [
+"Stone processing"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Assembly stand",
+"branch": 6,
+"price": {
+"r": 200,
+"g": 50,
+"b": 20
+},
+"parents": [
+"Wood processing"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Related ore",
+"branch": 6,
+"price": {
+"r": 10,
+"g": 100,
+"b": 10
+},
+"parents": [
+"Precious metals"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Scent of gold",
+"branch": 6,
+"price": {
+"g": 50,
+"b": 100
+},
+"parents": [
+"Related ore"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Best friend",
+"branch": 6,
+"price": {
+"b": 150
+},
+"parents": [
+"Gems"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Working trick",
+"branch": 6,
+"price": {
+"r": 50,
+"b": 50
+},
+"parents": [
+"Circular saw",
+"Stone carving"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Marble Quarrying",
+"branch": 6,
+"price": {
+"r": 200,
+"g": 200,
+"b": 50
+},
+"parents": [
+"Stone carving"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Gems",
+"branch": 6,
+"price": {
+"r": 100,
+"g": 200,
+"b": 50
+},
+"parents": [
+"Related ore"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Wooden work",
+"branch": 6,
+"price": {
+"r": 300,
+"g": 50,
+"b": 50
+},
+"parents": [
+"Assembly stand"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "The art of stone",
+"branch": 6,
+"price": {
+"r": 300,
+"g": 50,
+"b": 50
+},
+"parents": [
+"Marble Quarrying"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Zombie mining",
+"branch": 6,
+"price": {
+"r": 10,
+"g": 10,
+"b": 5
+},
+"parents": [
+"Mining"
+],
+"hidden": true,
+"dlc": 1
+},
+{
+"id": "Zombie woodcuttering",
+"branch": 6,
+"price": {
+"r": 10,
+"g": 10,
+"b": 5
+},
+"parents": [
+"Woodcutter"
+],
+"hidden": true,
+"dlc": 1
+},
+{
+"id": "Zombie quarrying I",
+"branch": 6,
+"price": {
+"r": 10,
+"g": 10,
+"b": 5
+},
+"parents": [
+"Stone carving"
+],
+"hidden": true,
+"dlc": 1
+},
+{
+"id": "Zombie quarrying II",
+"branch": 6,
+"price": {
+"r": 20,
+"g": 10
+},
+"parents": [
+"Zombie quarrying I",
+"Marble Quarrying"
+],
+"hidden": true,
+"dlc": 1
+},
+{
+"id": "Research",
+"branch": 3,
+"price": {
+"b": 5
+},
+"parents": [],
+"hidden": true,
+"dlc": 0
+},
+{
+"id": "Writing",
+"branch": 3,
+"price": {
+"r": 5,
+"b": 5
+},
+"parents": [
+"Research"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Writing supplies",
+"branch": 3,
+"price": {
+"r": 10,
+"g": 5,
+"b": 5
+},
+"parents": [
+"Paper crafting"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Paper crafting",
+"branch": 3,
+"price": {
+"r": 10
+},
+"parents": [
+"Research"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Paper production",
+"branch": 3,
+"price": {
+"r": 50,
+"g": 20
+},
+"parents": [
+"Writer inspiration"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "A simple printing press",
+"branch": 3,
+"price": {
+"r": 100,
+"b": 10
+},
+"parents": [
+"Paper production"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Complex printing press",
+"branch": 3,
+"price": {
+"r": 100,
+"b": 50
+},
+"parents": [
+"A simple printing press"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Books",
+"branch": 3,
+"price": {
+"r": 50,
+"b": 10
+},
+"parents": [
+"Writing"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Inventing storyes",
+"branch": 3,
+"price": {
+"b": 25
+},
+"parents": [
+"Writing"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Writing tricks",
+"branch": 3,
+"price": {
+"r": 10,
+"b": 40
+},
+"parents": [
+"Inventing storyes"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Writer inspiration",
+"branch": 3,
+"price": {
+"r": 100,
+"b": 20
+},
+"parents": [
+"Writing supplies"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Playwright",
+"branch": 3,
+"price": {
+"b": 100
+},
+"parents": [
+"Books"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Journalist",
+"branch": 3,
+"price": {
+"g": 10,
+"b": 5
+},
+"parents": [
+"Research"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Random text generator",
+"branch": 3,
+"price": {
+"g": 15,
+"b": 20
+},
+"parents": [
+"Inventing storyes"
+],
+"hidden": true,
+"dlc": 1
+},
+{
+"id": "Garden beds",
+"branch": 4,
+"price": {
+"g": 5
+},
+"parents": [],
+"hidden": true,
+"dlc": 0
+},
+{
+"id": "Improvement",
+"branch": 4,
+"price": {
+"r": 10
+},
+"parents": [
+"Garden beds"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Gathering",
+"branch": 4,
+"price": {
+"g": 5
+},
+"parents": [],
+"hidden": true,
+"dlc": 0
+},
+{
+"id": "The master gathering",
+"branch": 4,
+"price": {
+"g": 5,
+"b": 10
+},
+"parents": [
+"Gathering"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Transplanting",
+"branch": 4,
+"price": {
+"r": 5,
+"g": 5
+},
+"parents": [
+"Gathering"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Browncastle",
+"branch": 4,
+"price": {
+"g": 15
+},
+"parents": [
+"Gathering"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Gardening",
+"branch": 4,
+"price": {
+"g": 50,
+"b": 10
+},
+"parents": [
+"Improvement"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Insects",
+"branch": 4,
+"price": {
+"g": 20,
+"b": 5
+},
+"parents": [
+"Browncastle"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Decay",
+"branch": 4,
+"price": {
+"g": 10
+},
+"parents": [
+"Garden beds"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Zombie gardening",
+"branch": 4,
+"price": {
+"g": 20,
+"b": 5
+},
+"parents": [
+"Gardening"
+],
+"hidden": true,
+"dlc": 1
+},
+{
+"id": "Grape farming",
+"branch": 4,
+"price": {
+"r": 5,
+"g": 20,
+"b": 10
+},
+"parents": [
+"Transplanting"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "The domestication of bees",
+"branch": 4,
+"price": {
+"r": 30,
+"g": 50
+},
+"parents": [
+"Insects"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Simple fertilizers",
+"branch": 4,
+"price": {
+"g": 75,
+"b": 20
+},
+"parents": [
+"Decay"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Brewing",
+"branch": 4,
+"price": {
+"g": 100,
+"b": 10
+},
+"parents": [
+"Decay"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Zombie vineyard",
+"branch": 4,
+"price": {
+"r": 25,
+"g": 125,
+"b": 25
+},
+"parents": [
+"Grape farming"
+],
+"hidden": true,
+"dlc": 1
+},
+{
+"id": "Beefriend",
+"branch": 4,
+"price": {
+"g": 20,
+"b": 50
+},
+"parents": [
+"The domestication of bees"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Digestion",
+"branch": 4,
+"price": {
+"g": 20,
+"b": 5
+},
+"parents": [
+"Brewing"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Zombie brewing",
+"branch": 4,
+"price": {
+"g": 50,
+"b": 10
+},
+"parents": [
+"Brewing"
+],
+"hidden": true,
+"dlc": 1
+},
+{
+"id": "Winemaking",
+"branch": 4,
+"price": {
+"r": 50,
+"g": 20,
+"b": 30
+},
+"parents": [
+"Grape farming"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Complex fertilizers",
+"branch": 4,
+"price": {
+"g": 150,
+"b": 35
+},
+"parents": [
+"Simple fertilizers"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Zombie winemaking",
+"branch": 4,
+"price": {
+"r": 100,
+"g": 50,
+"b": 50
+},
+"parents": [
+"Winemaking"
+],
+"hidden": true,
+"dlc": 1
+},
+{
+"id": "Strong alcohol",
+"branch": 4,
+"price": {
+"g": 150,
+"b": 20
+},
+"parents": [
+"Brewing",
+"Winemaking"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Blending",
+"branch": 4,
+"price": {
+"g": 50,
+"b": 50
+},
+"parents": [
+"Strong alcohol"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "First slice",
+"branch": 1,
+"price": {
+"r": 10,
+"g": 5
+},
+"parents": [],
+"hidden": true,
+"dlc": 0
+},
+{
+"id": "The Beginning Of Alchemy",
+"branch": 1,
+"price": {
+"g": 5
+},
+"parents": [],
+"hidden": true,
+"dlc": 0
+},
+{
+"id": "Hardspares",
+"branch": 1,
+"price": {
+"r": 10,
+"g": 5
+},
+"parents": [
+"First slice"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Softspares",
+"branch": 1,
+"price": {
+"r": 10,
+"g": 10
+},
+"parents": [
+"First slice"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Embalm 1",
+"branch": 1,
+"price": {
+"g": 30,
+"b": 10
+},
+"parents": [
+"The Beginning Of Alchemy"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Alchemy storage",
+"branch": 1,
+"price": {
+"r": 10
+},
+"parents": [
+"The Beginning Of Alchemy"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Gentle butcher",
+"branch": 1,
+"price": {
+"g": 5,
+"b": 25
+},
+"parents": [
+"Hardspares",
+"Softspares"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Embalming",
+"branch": 1,
+"price": {
+"g": 50,
+"b": 10
+},
+"parents": [
+"First slice",
+"Embalm 1"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Advanced alchemy",
+"branch": 1,
+"price": {
+"g": 20,
+"b": 20
+},
+"parents": [
+"Alchemy storage"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Important parts",
+"branch": 1,
+"price": {
+"g": 30
+},
+"parents": [
+"Softspares"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Embalming 2",
+"branch": 1,
+"price": {
+"g": 50,
+"b": 10
+},
+"parents": [
+"Embalming"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Embalm 2",
+"branch": 1,
+"price": {
+"g": 50,
+"b": 20
+},
+"parents": [
+"Embalm 1",
+"Advanced alchemy"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "tech_bag_alchemy",
+"branch": 1,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 3
+},
+{
+"id": "Anatomy 2",
+"branch": 1,
+"price": {
+"r": 50,
+"b": 30
+},
+"parents": [
+"Important parts"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Second chance",
+"branch": 1,
+"price": {
+"r": 10,
+"b": 10
+},
+"parents": [],
+"hidden": true,
+"dlc": 1
+},
+{
+"id": "Embalm 3",
+"branch": 1,
+"price": {
+"g": 80,
+"b": 30
+},
+"parents": [
+"Embalm 2"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Distilate",
+"branch": 1,
+"price": {
+"g": 30,
+"b": 30
+},
+"parents": [
+"Advanced alchemy"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Surgery",
+"branch": 1,
+"price": {
+"r": 50,
+"g": 150,
+"b": 50
+},
+"parents": [
+"Anatomy 2"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Dark body",
+"branch": 1,
+"price": {
+"b": 50
+},
+"parents": [
+"Anatomy 2"
+],
+"hidden": true,
+"dlc": 0
+},
+{
+"id": "Zombie logistic",
+"branch": 1,
+"price": {
+"r": 10,
+"g": 10
+},
+"parents": [
+"Second chance"
+],
+"hidden": false,
+"dlc": 1
+},
+{
+"id": "Master of alchemy",
+"branch": 1,
+"price": {
+"g": 100,
+"b": 40
+},
+"parents": [
+"Distilate"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Zombie alchemy",
+"branch": 1,
+"price": {
+"r": 15,
+"g": 15,
+"b": 30
+},
+"parents": [
+"Distilate"
+],
+"hidden": true,
+"dlc": 1
+},
+{
+"id": "tech_bag_farming",
+"branch": 1,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 3
+},
+{
+"id": "Tech_cultist",
+"branch": 1,
+"price": {
+"b": 300
+},
+"parents": [
+"Dark body"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "tech_bag_fishing",
+"branch": 1,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 3
+},
+{
+"id": "tech_bag_tools",
+"branch": 1,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 3
+},
+{
+"id": "tech_bag_universal",
+"branch": 1,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 3
+},
+{
+"id": "tech_bag_potions",
+"branch": 1,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 3
+},
+{
+"id": "tech_bag_builder",
+"branch": 1,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 3
+},
+{
+"id": "tech_bag_food",
+"branch": 1,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 3
+},
+{
+"id": "tech_bag_universal_big",
+"branch": 1,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 3
+},
+{
+"id": "Faith",
+"branch": 2,
+"price": {
+"b": 5
+},
+"parents": [],
+"hidden": true,
+"dlc": 0
+},
+{
+"id": "Grave plate",
+"branch": 2,
+"price": {
+"b": 5
+},
+"parents": [],
+"hidden": true,
+"dlc": 0
+},
+{
+"id": "Light of faith",
+"branch": 2,
+"price": {
+"r": 5,
+"g": 5,
+"b": 5
+},
+"parents": [
+"Faith"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Сomfort of faith",
+"branch": 2,
+"price": {
+"r": 10,
+"b": 5
+},
+"parents": [
+"Faith"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Faithbuisness",
+"branch": 2,
+"price": {
+"r": 10,
+"b": 5
+},
+"parents": [
+"Faith"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Simple gravestones",
+"branch": 2,
+"price": {
+"r": 10,
+"g": 5
+},
+"parents": [
+"Grave plate"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Power of faith",
+"branch": 2,
+"price": {
+"r": 10,
+"b": 30
+},
+"parents": [
+"Сomfort of faith"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Price of faith",
+"branch": 2,
+"price": {
+"b": 20
+},
+"parents": [
+"Faithbuisness"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Corpses burning",
+"branch": 2,
+"price": {
+"r": 5,
+"g": 20,
+"b": 5
+},
+"parents": [
+"Simple gravestones"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Stone gravestones",
+"branch": 2,
+"price": {
+"r": 30,
+"b": 10
+},
+"parents": [
+"Simple gravestones"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Illumination of faith",
+"branch": 2,
+"price": {
+"r": 50,
+"b": 25
+},
+"parents": [
+"Light of faith"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Smell of faith",
+"branch": 2,
+"price": {
+"r": 10,
+"g": 30,
+"b": 10
+},
+"parents": [
+"Power of faith"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Praying stand",
+"branch": 2,
+"price": {
+"r": 40,
+"b": 20
+},
+"parents": [
+"Corpses burning"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Carved gravestones",
+"branch": 2,
+"price": {
+"r": 100,
+"b": 30
+},
+"parents": [
+"Stone gravestones"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Softness of faith",
+"branch": 2,
+"price": {
+"r": 25,
+"g": 50,
+"b": 20
+},
+"parents": [
+"Power of faith"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Corpses burning 2",
+"branch": 2,
+"price": {
+"r": 120,
+"g": 80,
+"b": 20
+},
+"parents": [
+"Praying stand"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Grave monuments",
+"branch": 2,
+"price": {
+"r": 150,
+"b": 50
+},
+"parents": [
+"Carved gravestones"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Superpower of faith",
+"branch": 2,
+"price": {
+"r": 150,
+"b": 250
+},
+"parents": [
+"Softness of faith"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Pheromones",
+"branch": 2,
+"price": {
+"r": 10,
+"g": 100,
+"b": 100
+},
+"parents": [
+"Smell of faith"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Stone praying stand",
+"branch": 2,
+"price": {
+"r": 150,
+"b": 100
+},
+"parents": [
+"Corpses burning 2"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Marble gravestones",
+"branch": 2,
+"price": {
+"r": 250,
+"b": 100
+},
+"parents": [
+"Grave monuments"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Shining of faith",
+"branch": 2,
+"price": {
+"r": 250,
+"g": 100,
+"b": 100
+},
+"parents": [
+"Illumination of faith",
+"Superpower of faith"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Eloquence",
+"branch": 2,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 3
+},
+{
+"id": "Advanced gravestones",
+"branch": 2,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 3
+},
+{
+"id": "Carved marble gravestones",
+"branch": 2,
+"price": {
+"r": 300,
+"g": 50,
+"b": 150
+},
+"parents": [
+"Marble gravestones"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Crypts",
+"branch": 2,
+"price": {
+"r": 300,
+"b": 150
+},
+"parents": [
+"Marble gravestones"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "Advanced gravestones II",
+"branch": 2,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 3
+},
+{
+"id": "Stone statues",
+"branch": 2,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 3
+},
+{
+"id": "Marble statues",
+"branch": 2,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 3
+},
+{
+"id": "Marble fences",
+"branch": 2,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 3
+},
+{
+"id": "2min",
+"branch": 7,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 0
+},
+{
+"id": "Vegetable dishes",
+"branch": 7,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 0
+},
+{
+"id": "Jelly",
+"branch": 7,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 0
+},
+{
+"id": "Bread",
+"branch": 7,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 0
+},
+{
+"id": "Fish",
+"branch": 7,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 0
+},
+{
+"id": "Sweet baking",
+"branch": 7,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 0
+},
+{
+"id": "Vegetable soups",
+"branch": 7,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 0
+},
+{
+"id": "French cuisine",
+"branch": 7,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 0
+},
+{
+"id": "Italian kitchen",
+"branch": 7,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 0
+},
+{
+"id": "Fish shish kebab",
+"branch": 7,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 0
+},
+{
+"id": "Pies",
+"branch": 7,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 0
+},
+{
+"id": "Vegetable bowl",
+"branch": 7,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 0
+},
+{
+"id": "Fast food",
+"branch": 7,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 0
+},
+{
+"id": "For beer",
+"branch": 7,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 0
+},
+{
+"id": "Fish delicous",
+"branch": 7,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 0
+},
+{
+"id": "Desert",
+"branch": 7,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 0
+},
+{
+"id": "Alcohol cook",
+"branch": 7,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 0
+},
+{
+"id": "Simple snacks",
+"branch": 7,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 3
+},
+{
+"id": "Vegetable set",
+"branch": 7,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 3
+},
+{
+"id": "Milk processing",
+"branch": 7,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 3
+},
+{
+"id": "In Lentil We Trust",
+"branch": 7,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 3
+},
+{
+"id": "Patties",
+"branch": 7,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 3
+},
+{
+"id": "Cheese dishes",
+"branch": 7,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 3
+},
+{
+"id": "Jelly desserts",
+"branch": 7,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 3
+},
+{
+"id": "Honey cake",
+"branch": 7,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 3
+},
+{
+"id": "soul_sins_1",
+"branch": 8,
+"price": {},
+"parents": [],
+"hidden": true,
+"dlc": 0
+},
+{
+"id": "soul_sins_2",
+"branch": 8,
+"price": {
+"r": 10,
+"g": 15,
+"gratitude_points": 10
+},
+"parents": [
+"soul_sins_1"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "soul_stone_fences",
+"branch": 8,
+"price": {
+"r": 50,
+"g": 50
+},
+"parents": [
+"soul_sins_2"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "soul_buildings",
+"branch": 8,
+"price": {
+"r": 20,
+"g": 15
+},
+"parents": [
+"soul_sins_2"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "soul_marble_fences",
+"branch": 8,
+"price": {
+"r": 100,
+"g": 75
+},
+"parents": [
+"soul_stone_fences"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "soul_sins_3",
+"branch": 8,
+"price": {
+"r": 15,
+"g": 20,
+"gratitude_points": 15
+},
+"parents": [
+"soul_buildings"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "soul_stone_statues",
+"branch": 8,
+"price": {
+"r": 80,
+"g": 150
+},
+"parents": [
+"soul_sins_3"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "soul_marble_statues",
+"branch": 8,
+"price": {
+"r": 120,
+"g": 170
+},
+"parents": [
+"soul_stone_statues"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "soul_buildings_2",
+"branch": 8,
+"price": {
+"r": 30,
+"g": 20
+},
+"parents": [
+"soul_sins_3"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "soul_sins_4",
+"branch": 8,
+"price": {
+"r": 25,
+"g": 25,
+"gratitude_points": 30
+},
+"parents": [
+"soul_buildings_2"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "soul_church_additions",
+"branch": 8,
+"price": {
+"r": 25,
+"g": 50
+},
+"parents": [
+"soul_sins_2"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "soul_totem_tech",
+"branch": 8,
+"price": {
+"r": 50,
+"g": 30
+},
+"parents": [
+"soul_sins_2"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "soul_writing_additions",
+"branch": 8,
+"price": {
+"r": 40,
+"g": 35,
+"b": 10
+},
+"parents": [
+"soul_sins_3"
+],
+"hidden": false,
+"dlc": 0
+},
+{
+"id": "soul_garden_additions",
+"branch": 8,
+"price": {
+"r": 30,
+"g": 50
+},
+"parents": [
+"soul_sins_3"
+],
+"hidden": false,
+"dlc": 0
+}
+]
